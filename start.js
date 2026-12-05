@@ -1,19 +1,18 @@
-/* «Подготовка», внизу: чек-лист «Проект готов» + согласия → кнопки «Получить код бесплатно» и «Оплатить полный аудит» (обе в бот,
-   там согласие на оплату записывается с Telegram id). 16.11.2026 */
+/* «Подготовка»: чек-лист и согласия открывают бесплатную заявку и сценарий покупки в Telegram. */
 (function(){
 var TX={ru:{h:'Ваш проект готов <mark>к аудиту</mark>',sub:'Отметьте три пункта о проекте и три согласия, после этого откроются кнопки.<br>Ознакомьтесь с условиями аудита: в них правила оплаты, возврата и хранения данных.',
   ph:'Проект готов',p:['Описание собрано промптом с этой страницы','Это тот проект, который нужно проверить','Ключи, пароли и личные данные заменены на [СЕКРЕТ] и [ПДн]'],
   ch:'Согласия',cnote:'Ознакомьтесь с условиями аудита: в них правила оплаты, возврата и хранения данных.',
   c:[['Принимаю <a href="https://legal.arsysai.com/privacy" target="_blank" rel="noopener">политику конфиденциальности</a>'],['Даю <a href="https://legal.arsysai.com/consent-agentproof" target="_blank" rel="noopener">согласие на обработку персональных данных</a>'],['Прочитал(а) и принимаю <a href="terms.html" target="_blank" rel="noopener">условия аудита</a>, включая правила оплаты и возврата']],
-  free:'Получить код бесплатно',pay:'Оплатить полный аудит',wait:'Отметьте все пункты, чтобы продолжить',
-  note:'Обе кнопки ведут в бот @arsysai_bot: там выдаётся личный код.<br>После оплаты код приходит в течение 30 минут, отчёт готов в течение 30 минут после загрузки.',
+  free:'Получить код бесплатно',pay:'Узнать о покупке полного аудита',wait:'Отметьте все пункты, чтобы продолжить',
+  note:'Личный код выдаёт @arsysai_bot. В этом же боте можно узнать, доступна ли покупка полного аудита.<br>Отчёт готов в течение 30 минут после загрузки.',
   have:'Уже есть код',up:'Загрузить описание'},
  en:{h:'Your project is ready <mark>for the audit</mark>',sub:'Tick three points about the project and three consents, then the buttons open.<br>Read the audit terms: they cover payment, refunds and data storage.',
   ph:'Project ready',p:['The description was built with the prompt on this page','This is the project that needs the check','Keys, passwords and personal data are replaced with [SECRET] and [PII]'],
   ch:'Consents',cnote:'Read the audit terms: they cover payment, refunds and data storage.',
   c:[['I accept the <a href="https://legal.arsysai.com/en#policy" target="_blank" rel="noopener">privacy policy</a>'],['I consent to <a href="https://legal.arsysai.com/en#consents" target="_blank" rel="noopener">personal data processing</a>'],['I have read and accept the <a href="terms.html?lang=en" target="_blank" rel="noopener">audit terms</a>, including payment and refunds']],
-  free:'Get a free code',pay:'Pay for the full audit',wait:'Tick all points to continue',
-  note:'Both buttons lead to @arsysai_bot, where your personal code is issued.<br>After payment the code arrives within 30 minutes, the report is ready within 30 minutes after upload.',
+  free:'Get a free code',pay:'See full audit purchase options',wait:'Tick all points to continue',
+  note:'Your personal code comes from @arsysai_bot. The bot also shows whether the full audit is available for purchase.<br>The report is ready within 30 minutes after upload.',
   have:'Already have a code',up:'Upload the description'}};
 var ARW='<span class="arw"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
 function L(){return document.documentElement.lang==='en'?'en':'ru'}

@@ -27,6 +27,8 @@ ok(m.openState('k', s).a === 1 && m.openState('k', { state: (s.state[0] === 'A' 
 // Секрет-Стиратель + ПДн
 const sc = m.scrub('ключ sk-ant-abcdefghijklmnopqrstuv почта ivan@mail.com тел +7 912 345-67-89 карта 4111 1111 1111 1111 версия 3.12.5');
 ok(sc.found.secrets === 1 && sc.found.pii === 3 && !sc.text.includes('ivan@') && sc.text.includes('3.12.5'), 'вырезаны секрет и ПДн, версия цела');
+const supabaseFixture = ['sb', 'secret', 'fixture_only_never_a_real_api_key'].join('_');
+ok(m.scrub(supabaseFixture).found.secrets === 1, 'серверный ключ Supabase маскируется');
 // Обещание-Калькулятор: запрещённое обещание убирается, обычный текст остаётся
 const h = { n: 0 };
 ok(m.guardPromises('Система собрана аккуратно. Утечек нет по описанию.', h) === 'Система собрана аккуратно.' && h.n === 1, 'убрано «утечек нет»');
@@ -37,11 +39,22 @@ ok(r3.hardening.find(x => x.id === 'F1').ret === 1, 'находка закрыт
 ok(r3.forecast === 10 && r3.top3[0].p === 'P1', 'прогноз без потолков и три главных шага');
 // Адвокат Дьявола: снятая P1 уходит из реестра, ослабленная становится P2, потолок P1 снимается
 const finA = { ...fin, hardening: [{ ...fin.hardening[0], id: 'F1', p: 'P1' }, { ...fin.hardening[0], id: 'F2', p: 'P1' }] };
-const r4 = m.normalize(map, probe, { ...finA, hardening: finA.hardening.map(h => ({ ...h, cls: 'A01.1' })) }, top, 'ru', {}, { p1: [{ id: 'F1', verdict: 'removed', arg: 'A2', quote: 'у агента нет инструмента', residual: '', rejected: [], why: 'барьер описан', question: '', prereg: '', bench: '' }, { id: 'F2', verdict: 'downgraded', arg: 'A6', quote: 'лимит 5', residual: 'остаток', rejected: [], why: 'слабое основание', question: 'Есть ли лимит?', prereg: 'да → P3', bench: '' }] });
+const r4 = m.normalize(map, probe, { ...finA, hardening: finA.hardening.map(h => ({ ...h, cls: 'A01.1' })) }, top, 'ru', {}, { p1: [{ id: 'F1', verdict: 'removed', arg: 'A2', quote: 'у агента нет инструмента', residual: '', rejected: [], why: 'барьер описан', question: '', prereg: '', bench: '' }, { id: 'F2', verdict: 'downgraded', arg: 'A6', quote: 'лимит 5', residual: 'остаток', rejected: [], why: 'слабое основание', question: 'Есть ли лимит?', prereg: 'да → P3', bench: '' }] }, 'В проекте у агента нет инструмента, а лимит 5.');
 ok(r4.refuted.length === 1 && r4.hardening.length === 1 && r4.hardening[0].p === 'P2' && r4.score === 10 && r4.gaps.some(g => g.includes('Есть ли лимит')), 'адвокат дьявола');
 // Адвокат без контраргумента и цитаты не может снять находку; структурную (D3) снять нельзя
 ok(m.lawfulDevil({ verdict: 'removed', arg: 'none', quote: '' }, 'A01.1') === 'stands', 'снятие без A-аргумента запрещено');
-ok(m.lawfulDevil({ verdict: 'removed', arg: 'A1', quote: 'ключ в прокси' }, 'D3') === 'downgraded', 'структурная P1 только понижается');
+ok(m.lawfulDevil({ verdict: 'removed', arg: 'A1', quote: 'ключ в прокси' }, 'D3', 'У нас ключ в прокси.') === 'downgraded', 'структурная P1 только понижается');
+ok(m.lawfulDevil({ verdict: 'removed', arg: 'A1', quote: 'ключ в прокси' }, 'A01.1', 'Другая формулировка.') === 'stands', 'цитата вне описания не снимает P1');
+const axesGuarded = m.normalize(map, probe, { ...finA, hardening: [
+  { ...finA.hardening[0], cls: 'D1' }, { ...finA.hardening[1], cls: 'A03.1' }
+] }, top, 'en', {});
+ok(axesGuarded.axes[0].s === 8 && axesGuarded.axes[2].s === 8 && axesGuarded.axes[1].s === 10, 'открытые P1 ограничивают соответствующие оси');
+const oldItems = Array.from({ length: 36 }, (_, i) => ({ id: `F${i + 1}`, p: 'P1', cls: 'A01.1', st: 'open', t: 'Previous finding' }));
+const unreviewed = m.normalize(map, probe, fin, top, 'en', { prev: { score: 7, items: oldItems } },
+  { p1: [{ id: 'F36', verdict: 'removed', arg: 'A1', quote: 'documented barrier' }] }, 'A documented barrier.');
+ok(oldItems.every(item => unreviewed.hardening.some(current => current.id === item.id)) && unreviewed.registryRestored === 35 &&
+  unreviewed.hardening.find(h => h.id === 'F36').notReviewed && unreviewed.refuted.length === 0,
+  'все 36 прежних ID сохранены, пропущенная P1 явно помечена и не снимается');
 // Журнал на дозапись: правка записи рвёт цепочку
 
 const H = x => crypto.createHash('sha256').update(x).digest('hex');
@@ -73,4 +86,71 @@ ok(fv.fullHours === 48 && Date.parse(fv.until) > Date.now(), '48 часов на
   ok(m.prevOf({ ...p, sig }, ['k1']).items[0].st === 'closed', 'подписанный реестр сохраняет «закрыто»');
   ok(m.prevOf({ ...p, sig }, ['k2']).items[0].st === 'open', 'чужая подпись — статусы открыты');
   ok(m.prevOf(p, ['k1']).signed === false && m.prevOf(p, ['k1']).items[0].st === 'open', 'без подписи — статусы открыты'); }
+ok(r4.downgraded.length === 1 && r4.downgraded[0].id === 'F2' && r4.downgraded[0].why.includes('лимит 5'), 'пониженная P1 видна с основанием');
+const framed = m.analysisBlock('map', 'localtest', { note: '</map_localtest>' }).text;
+ok(framed.startsWith('<map_localtest>\n') && framed.split('</map_localtest>').length === 2 &&
+  JSON.parse(framed.split('\n')[1]).note === '</map_localtest>', 'данные не меняют границу блока');
+const stored = new Map();
+const fakeRedis = async ([action, key, value]) => {
+  if (action === 'GET') return stored.get(key) || null;
+  if (stored.has(key)) return null;
+  stored.set(key, value);
+  return 'OK';
+};
+const browser1 = crypto.randomUUID(), browser2 = crypto.randomUUID();
+const claims = await Promise.all([m.claimUnlock(fakeRedis, rid, browser1), m.claimUnlock(fakeRedis, rid, browser2)]);
+ok(claims.filter(Boolean).length === 1, 'ссылка открывается только в одном браузере');
+ok(await m.claimUnlock(fakeRedis, rid, claims[0] ? browser1 : browser2), 'тот же браузер может повторить потерянный запрос');
+ok(await m.claimUnlock(fakeRedis, 'legacy', undefined) && !(await m.claimUnlock(fakeRedis, 'legacy', undefined)), 'старый клиент без идентификатора открывает ссылку один раз');
+
+// HTTP-граница: только локальные заглушки Redis и уведомлений.
+const environment = {
+  AP_CODE_SECRET: 'fixture-engine-key', KV_REST_API_URL: 'https://redis.fixture.invalid',
+  KV_REST_API_TOKEN: 'fixture-redis-key', ALERT_BOT_TOKEN: 'fixture-alert-key',
+  ALERT_CHAT_ID: '42', AP_PAUSED: '0'
+};
+const before = Object.fromEntries(Object.keys(environment).map(key => [key, process.env[key]]));
+const actualFetch = globalThis.fetch;
+const commands = [], notifications = [];
+try {
+  Object.assign(process.env, environment);
+  globalThis.fetch = async (url, options) => {
+    const args = JSON.parse(options.body);
+    if (String(url) === environment.KV_REST_API_URL) {
+      commands.push(args);
+      switch (args[0]) {
+        case 'INCR': return Response.json({ result: 1 });
+        case 'LINDEX': return Response.json({ result: null });
+        case 'GET': return Response.json({ result: args[1] === 'ap:mig90' ? '1' : null });
+        default: return Response.json({ result: 'OK' });
+      }
+    }
+    if (new URL(url).hostname !== 'api.telegram.org') throw new Error('unexpected outbound request');
+    notifications.push(args.text);
+    return Response.json({ ok: true });
+  };
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const code = `ap-16-${exp.toString(36)}-${m.sign(environment.AP_CODE_SECRET, 42, exp)}`;
+  const response = { setHeader() {}, status(n) { this.code = n; return this; }, json(data) { return data; } };
+  const post = (action, body = {}) => m.default({ method: 'POST', headers: { origin: 'https://agentproof.arsysai.com' },
+    body: { action, code, ...body } }, response);
+  const flagged = await post('flag', { flag: { cls: 'D2', t: 'Название', why: 'Контакт test@example.invalid' } });
+  const saved = JSON.parse(commands.find(c => c[0] === 'LPUSH' && c[1] === 'ap:bank')[2]);
+  ok(flagged.ok && saved.why === 'Контакт [ПДн УДАЛЕНЫ]' && notifications.length === 1 &&
+    !notifications[0].includes('Контакт') && !notifications[0].includes('Название'), 'банк маскирует контакт, уведомление содержит только статус');
+  await post('check', { consent: { pd: true, terms: true, v: 'fixture' } });
+  const consent = commands.find(c => c[0] === 'SET' && c[1] === 'ap:consent:42');
+  ok(consent[3] === 'EX' && consent[4] === String(180 * 86400), 'срок записи согласия по HTTP 180 дней');
+  process.env.AP_PAUSED = '1';
+  const callsBeforePause = commands.length;
+  const paused = await post('verify');
+  ok(response.code === 503 && paused.error === 'engine_unavailable' && commands.length === callsBeforePause,
+    'статический стоп-кран блокирует опасное действие до подключений');
+} finally {
+  globalThis.fetch = actualFetch;
+  for (const [key, value] of Object.entries(before)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+}
 console.log('engine checks ok');

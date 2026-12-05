@@ -4,7 +4,7 @@ hm_std:"Классы проверок сопоставлены с OWASP Top 10 f
 hm_lead:"Независимый аудит архитектуры мультиагентных систем по описанию.<br>Доступ к работающей системе не нужен.<br>Мы проверяем систему целиком: агентов, связи между ними, права и цепочки.<br>Вы получаете карту системы, балл и план укрепления.",
 hm_facts:"<span>75 классов уязвимостей</span><i>·</i><span>13 типов багов в промптах</span><i>·</i><span>6 проверок каждого агента</span><i>·</i><span>16 системных проверок</span>",
 hm_sample:"Образец отчёта",
-hm_price:"<a class=\"hm-buy\" data-buy href=\"https://t.me/tribute/app?startapp=pJp4\" target=\"_blank\" rel=\"noopener\">Пройти полный аудит</a>",
+hm_price:"<a class=\"hm-buy\" data-buy href=\"paket.html#start\">Пройти полный аудит</a>",
 hm_upd:"AgentProof обновляет базу проверок каждую неделю, учитывая новые утечки данных, взломы и обнаруженные уязвимости. Свежие инциденты становятся частью методологии аудита.",hm_upd_more:"Свежие случаи, которые уже входят в проверку",
 hm_rep_h:"Каким будет ваш отчёт",
 hm_rep_sub:"Образец: учебный интернет-магазин с агентом поддержки и автодеплоем.<br>Все ключи и данные вымышленные.",
@@ -71,7 +71,7 @@ hm_std:"Check classes are mapped to the OWASP Top 10 for Agentic Applications 20
 hm_lead:"Independent architecture audit of multi-agent AI systems, based on your description.<br>No production access needed.<br>We check the system as a whole: agents, the links between them, permissions and chains.<br>You get a system map, a score and a hardening plan.",
 hm_facts:"<span>75 vulnerability classes</span><i>·</i><span>13 prompt bug types</span><i>·</i><span>6 checks per agent</span><i>·</i><span>16 system checks</span>",
 hm_sample:"Sample report",
-hm_price:"<a class=\"hm-buy\" data-buy href=\"https://t.me/tribute/app?startapp=pJp7\" target=\"_blank\" rel=\"noopener\">Take the full audit</a>",
+hm_price:"<a class=\"hm-buy\" data-buy href=\"paket.html?lang=en#start\">Take the full audit</a>",
 hm_upd:"AgentProof updates its check base every week, taking into account new data leaks, breaches and discovered vulnerabilities. Fresh incidents become part of the audit methodology.",hm_upd_more:"Recent cases already included in the check",
 hm_rep_h:"What your report looks like",
 hm_rep_sub:"Sample: a training online store with a support agent and auto-deploy.<br>All keys and data are made up.",
@@ -161,7 +161,7 @@ function paintLab(){var v=q('[data-view="lab"]');if(!v)return;var box=q('#labInt
   var D=L(),T=function(k){return (I18N[lang]&&I18N[lang][k])||I18N.ru[k]};
   box.innerHTML=[1,2,3].map(function(n){return '<div><span class="hm-n">'+n+'</span><b>'+T('lab_i'+n+'h')+'</b><p>'+T('lab_i'+n)+'</p></div>'}).join('');}
 function paintConsent(){var rows=document.querySelectorAll('#consentBox .csrow small');[].forEach(function(k,i){if(rows[i]){rows[i].setAttribute('data-i18n',k);rows[i].textContent=(I18N[lang]&&I18N[lang][k])||I18N.ru[k];}});
-  var sub=q('#consentBox .cssub');if(sub){sub.setAttribute('data-i18n','cs_why');sub.textContent=(I18N[lang]&&I18N[lang].cs_why)||I18N.ru.cs_why;}}
+  var sub=q('#consentBox .cssub');if(sub){sub.removeAttribute('data-i18n');sub.setAttribute('data-i18n-html','cs_why');sub.innerHTML=(I18N[lang]&&I18N[lang].cs_why)||I18N.ru.cs_why;}}
 var o=window.applyLang;
 if(typeof o==='function')window.applyLang=applyLang=function(){var r=o.apply(this,arguments);paint();return r};
 applyLang();
