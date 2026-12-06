@@ -17,9 +17,12 @@ ok(r.compliance.items.length === 4, 'таблица AI Act из 4 статей')
 ok(r.hardening[0].seen && !r.hardening[0].seen.startsWith('['), '«Так уже случилось» — случай из библиотеки по классу находки');
 const rEn = m.normalize(map, probe, fin, top, 'en', {});
 ok(!/[а-яё]/i.test(rEn.hardening[0].seen + rEn.matched[0]), 'EN-отчёт: случай и название класса на английском');
-const dvl = { p1: [{ id: 'F1', verdict: 'downgraded', arg: 'A1', why: 'w', quote: 'q', residual: 'rest', rejected: [] }] };
-const hEn = m.normalize(map, probe, fin, top, 'en', {}, dvl).hardening[0], hRu = m.normalize(map, probe, fin, top, 'ru', {}, dvl).hardening[0];
+const dvl = { p1: [{ id: 'F1', verdict: 'downgraded', arg: 'A1', why: 'w', quote: 'Проверка второго компонента', residual: 'rest', rejected: [] }] };
+const hEn = m.normalize(map, probe, fin, top, 'en', {}, dvl, dvl.p1[0].quote).hardening[0];
+const hRu = m.normalize(map, probe, fin, top, 'ru', {}, dvl, dvl.p1[0].quote).hardening[0];
 ok(hEn.p === 'P2' && (hEn.how.endsWith('Residual risk: rest') && hRu.how.endsWith('Остаток риска: rest')), 'остаток риска на языке отчёта');
+ok(m.normalize(map, probe, fin, top, 'ru', {}, dvl, 'Другое описание.').score === 7.4, 'понижение без цитаты не снимает критичный потолок');
+ok(m.lawfulDevil({ ...dvl.p1[0], residual: '' }, 'D2', dvl.p1[0].quote) === 'stands', 'понижение требует описания остаточного риска');
 const testResult = 'Тест передачи: все три заявки дошли до второго компонента.';
 const retestMeta = { prev: { score: 7, items: [{ id: 'F1', p: 'P1', cls: 'D2', t: 'x' }, { id: 'F2', p: 'P2', cls: 'D3', t: 'y' }] } };
 const proposedClose = { ...fin.hardening[0], st: 'closed', verification: 'test', ev: testResult, do: 'Передача подтверждена.' };
@@ -146,7 +149,10 @@ try {
         case 'INCR': return Response.json({ result: 1 });
         case 'LINDEX': return Response.json({ result: null });
         case 'GET': return Response.json({ result: redisValues.get(key) ?? null });
-        case 'SET': redisValues.set(key, value); return Response.json({ result: 'OK' });
+        case 'SET':
+          if (args.includes('NX') && redisValues.has(key)) return Response.json({ result: null });
+          redisValues.set(key, value);
+          return Response.json({ result: 'OK' });
         case 'DEL': return Response.json({ result: Number(redisValues.delete(key)) });
         default: return Response.json({ result: 'OK' });
       }
@@ -167,6 +173,31 @@ try {
   await post('check', { consent: { pd: true, terms: true, v: 'fixture' } });
   const consent = commands.find(c => c[0] === 'SET' && c[1] === 'ap:consent:42');
   ok(consent[3] === 'EX' && consent[4] === String(180 * 86400), 'срок записи согласия по HTTP 180 дней');
+  const issueToken = m.paidIssueToken(environment.AP_CODE_SECRET, 77, 'a'.repeat(64));
+  const [issue1, issue2] = await Promise.all([post('paid', { token: issueToken }), post('paid', { token: issueToken })]);
+  ok(issue1.ok && issue2.ok && issue1.expires === issue2.expires && Number.isSafeInteger(issue1.expires),
+    'два нажатия на одну карточку резервируют один срок кода');
+  ok(commands.filter(c => c[0] === 'RPUSH' && c[1] === 'ap:journal' && c[2].includes('"ev":"paid"')).length === 1,
+    'повтор в той же карточке не добавляет вторую запись оплаты в журнал движка');
+  const previewToken = m.unlockToken(environment.AP_CODE_SECRET, rid);
+  redisValues.set(`ap:full:${rid}`, m.sealState(environment.AP_CODE_SECRET, { tg: 42, report: { score: 6.4 } }).state);
+  const preview = await post('unlock_status', { token: previewToken });
+  ok(response.code === 200 && preview.ok && !('report' in preview) && !redisValues.has(`ap:unlock-used:${rid}`) &&
+    !redisValues.has('ap:paid:42'), 'проверка наличия оставляет отчёт и право открытия клиенту');
+  const unlocked = await post('unlock', { token: previewToken, browser: browser1 });
+  ok(response.code === 200 && unlocked.score === 6.4, 'клиент открывает отчёт после серверной сверки');
+  let rejectedAttempts = 0;
+  Anthropic.Messages.prototype.parse = async () => {
+    rejectedAttempts++;
+    throw new Error('Failed to parse structured output');
+  };
+  const tooLong = await post('map', { system: 'a'.repeat(3500001) });
+  ok(response.code === 413 && tooLong.error === 'input_too_long' && rejectedAttempts === 0,
+    'длинный вход отклоняется до расхода модели');
+  const incomplete = await post('map', { system: 'Тестовый пакет.' });
+  ok(response.code === 422 && incomplete.error === 'incomplete_audit' && rejectedAttempts === 2 &&
+    ![...redisValues.keys()].some(k => k.startsWith('ap:used:') || k.startsWith('ap:lock:')),
+    'обрыв модели освобождает код и даёт клиенту точный статус');
   const modelCalls = [];
   const closedFinding = { ...proposedClose, id: 'F8', cls: 'D3', t: 'Передача', p: 'P2' };
   const finalWithEvidence = { ...fin, hardening: [fin.hardening[0], closedFinding] };
@@ -180,7 +211,7 @@ try {
   const startingRegistry = { ...previous, items: [...previous.items, { id: 'F8', p: 'P2', cls: 'D3', st: 'open', t: 'Передача' }] };
   const selected = { ...startingRegistry, sig: m.regSig(environment.AP_CODE_SECRET, startingRegistry) };
   const changed = { score: 2, items: [{ id: 'F7', p: 'P1', cls: 'D1', st: 'open', t: 'другой реестр' }] };
-  const system = `Обычное тестовое описание двух компонентов. ${testResult}`;
+  const system = `Обычное тестовое описание двух компонентов. ${testResult} ${dvl.p1[0].quote}`;
   let sealed = await post('map', { system, prev: selected });
   sealed = await post('probe', { system, sealed, prev: changed });
   sealed = await post('final', { system, sealed, prev: changed });

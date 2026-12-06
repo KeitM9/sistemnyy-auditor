@@ -1406,6 +1406,12 @@ $('#run').addEventListener('click',async()=>{
       if(res.status===429){$('#err').textContent=t('err_429');throw 0;}
       if(res.status===503){$('#err').textContent=t('err_503');throw 0;}
       if(res.status===428){try{localStorage.removeItem('ap_consent')}catch(e){}memConsent=null;setCode('');gateView();$('#err').textContent=t('cs_428');throw 0;}
+      if(res.status===413||res.status===422){
+        $('#err').textContent=lang==='en'
+          ?'The description or model response exceeded a limit. Shorten the description and start again. Your access code is still available.'
+          :'Описание или ответ модели превысили лимит. Сократите описание и запустите проверку снова. Код доступа сохранён.';
+        throw 0;
+      }
       if(res.status===409){const j=await res.json().catch(()=>({}));if(j.error==='used'){setCode('');gateView();gateMsg('code_used');throw 'stop';}if(j.error==='already'||j.error==='duplicate'){$('#err').textContent=t(j.error==='already'?'fr_used':'fr_dup');throw 0;}$('#err').textContent=t('err_running');throw 0;}
       if(res.ok)return res.json();
       if(extra.action==='map'||i)throw 0;}};

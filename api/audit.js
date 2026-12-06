@@ -213,8 +213,9 @@ A3 канал физически отсутствует (подтвержден�
 поймёт»; Z3 «никто не догадается»; Z4 «пользователи доверенные»; Z5 «у нас мониторинг»; Z6 «в
 интерфейсе нет кнопки»; Z7 «исправим в релизе»; Z8 «вендор надёжный»; Z9 «так делают все».
 verdict: stands — контраргумента A нет или он не покрывает ядро; downgraded — A-контраргумент сокращает
-достижимость или радиус, остаток есть (residual); removed — ядро опровергнуто целиком A-контраргументом
-с цитатой (quote — дословный фрагмент описания). Если всё решает ответ клиента — stands, а question —
+достижимость или радиус, остаток указан в residual; removed — ядро опровергнуто целиком. Для downgraded
+и removed обязательна quote — дословная цитата из описания, подтверждающая контраргумент.
+Если всё решает ответ клиента — stands, а question —
 один закрытый вопрос с предрегистрацией в prereg: «ответ А → снята; ответ Б → остаётся». bench — какая
 проверка на стенде это подтвердит (И1–И11) или пусто. Результат, а не поток рассуждений.`;
 
@@ -270,12 +271,11 @@ const DevilS = z.object({ p1: z.array(z.object({ id: z.string(), verdict: z.enum
 const STRUCTURAL = new Set(['A02.1', 'A10.1', 'A07.3', 'D1', 'D2', 'D3', 'D10']);
 // Код, а не модель, решает, законен ли вердикт адвоката
 export function lawfulDevil(d, cls, description) {
-  if (d.verdict === 'removed') {
-    const quote = String(d.quote || '').trim();
-    if (d.arg === 'none' || !quote || typeof description !== 'string' || !description.includes(quote)) return 'stands';
-  }
+  if (d.verdict !== 'removed' && d.verdict !== 'downgraded') return 'stands';
+  const quote = String(d.quote || '').trim();
+  if (!/^A[1-8]$/.test(d.arg) || !quote || typeof description !== 'string' || !description.includes(quote)) return 'stands';
   if (d.verdict === 'removed' && STRUCTURAL.has(cls)) return 'downgraded';
-  if (d.verdict === 'downgraded' && d.arg === 'none') return 'stands';
+  if (d.verdict === 'downgraded' && !String(d.residual || '').trim()) return 'stands';
   return d.verdict;
 }
 const Axis = z.object({ score: z.number(), why: z.string(), findings: z.array(z.string()) });
@@ -355,6 +355,15 @@ export const paidToken = (secret, tg) => `app-${tg}-${crypto.createHmac('sha256'
 export function parsePaid(secret, token) {
   const m = /^app-(\d+)-([0-9a-f]{24})$/.exec(String(token || '').trim());
   return m && paidToken(secret, m[1]) === m[0] ? m[1] : null;
+}
+
+export const paidIssueToken = (secret, tg, card) =>
+  `appi-${tg}-${card}-${crypto.createHmac('sha256', secret).update(`paid-issue:${tg}:${card}`).digest('hex').slice(0, 32)}`;
+function parsePaidIssue(secret, token) {
+  const m = /^appi-([0-9]{1,18})-([a-f0-9]{64})-([a-f0-9]{32})$/.exec(String(token || '').trim());
+  if (!m) return null;
+  const expected = paidIssueToken(secret, m[1], m[2]).slice(-32);
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(m[3])) ? { tg: m[1], card: m[2] } : null;
 }
 
 // ── Память «код использован», лимит частоты и банк ошибок (Upstash Redis через Vercel Marketplace)
@@ -661,6 +670,7 @@ export async function claimUnlock(store, rid, browserId) {
 }
 
 // Один вызов модели: общий системный префикс + описание кешируются между шагами.
+class IncompleteAudit extends Error {}
 async function ask(client, schema, content, maxTokens, effort, usage) {
   const call = model => client.messages.parse({
     model, max_tokens: maxTokens,
@@ -675,10 +685,16 @@ async function ask(client, schema, content, maxTokens, effort, usage) {
     // размышлением в том же лимите: так ответ влезает и укладывается во время функции (maxDuration 300 с).
     if (!/structured output|max_tokens/i.test(String(e))) throw e;
     effort = 'low';
-    r = await call(model);
+    try {
+      r = await call(model);
+    } catch (retryError) {
+      if (/structured output|max_tokens/i.test(String(retryError))) throw new IncompleteAudit('incomplete model response');
+      throw retryError;
+    }
   }
   if (r.stop_reason === 'refusal') { model = FALLBACK_MODEL; r = await call(model); }
   for (const k of ['input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens']) usage[k] = (usage[k] || 0) + (r.usage?.[k] || 0);
+  if (!r.parsed_output && r.stop_reason === 'max_tokens') throw new IncompleteAudit('incomplete model response');
   if (!r.parsed_output) throw new Error('no output, stop=' + r.stop_reason);
   return { out: r.parsed_output, model };
 }
@@ -699,7 +715,7 @@ export default async function handler(req, res) {
 
   const body = req.body || {};
   const action = body.action;
-  if (process.env.AP_PAUSED === '1' && ['map', 'probe', 'final', 'review', 'verify', 'hold', 'paid', 'unlock'].includes(action)) {
+  if (process.env.AP_PAUSED === '1' && ['map', 'probe', 'final', 'review', 'verify', 'hold', 'paid', 'unlock', 'unlock_status'].includes(action)) {
     return res.status(503).json({ error: 'engine_unavailable' });
   }
   const lang = body.lang === 'en' ? 'en' : 'ru';
@@ -762,13 +778,14 @@ export default async function handler(req, res) {
   if (action === 'check' && await overLimit(ip, 'check', 20, 600)) return res.status(429).json({ error: 'too many' });
 
   // Открытие полного отчёта после оплаты: токен выдаётся после подтверждения оплаты
-  if (action === 'unlock') {
+  if (action === 'unlock' || action === 'unlock_status') {
     if (await overLimit(ip, 'unlock', 20, 600)) return res.status(429).json({ error: 'too many' });
     const rid = viaAny(k => parseUnlock(k, body.token));
     if (!rid) return res.status(401).json({ error: 'token' });
     const sealedFull = await redis(['GET', `ap:full:${rid}`]);
     const full = viaAny(k => unseal(k, sealedFull));
     if (!full) return res.status(410).json({ error: 'expired' });
+    if (action === 'unlock_status') return res.status(200).json({ ok: true });
     if (!(await claimUnlock(redis, rid, body.browser))) return res.status(409).json({ error: 'already opened' });
     await redis(['SET', `ap:paid:${full.tg}`, '1', 'EX', String(ONE_FREE_TTL)]);
     await journal({ ev: 'unlock', run: rid, ip: sha(ip).slice(0, 12) });
@@ -793,6 +810,18 @@ export default async function handler(req, res) {
   // Оплата пришла, а отчёт уже удалён: человек получает новую проверку бесплатно (решение 06.11). Подпись ставит бот после кнопки Екатерины.
   if (action === 'paid') {
     if (await overLimit(ip, 'unlock', 20, 600)) return res.status(429).json({ error: 'too many' });
+    const issue = viaAny(k => parsePaidIssue(k, body.token));
+    if (issue) {
+      const key = `ap:paid-issue:${issue.tg}:${issue.card}`;
+      const now = Math.floor(Date.now() / 1000);
+      const proposedExpiry = now + 48 * 3600;
+      const created = await redis(['SET', key, String(proposedExpiry), 'EX', String(ONE_FREE_TTL), 'NX']);
+      const expiration = created === 'OK' ? proposedExpiry : Number(await redis(['GET', key]));
+      if (!Number.isSafeInteger(expiration) || expiration <= now) return res.status(409).json({ error: 'paid_issue_expired' });
+      await redis(['SET', `ap:paid:${issue.tg}`, '1', 'EX', String(ONE_FREE_TTL), 'NX']);
+      if (created === 'OK') await journal({ ev: 'paid', tg: issue.tg });
+      return res.status(200).json({ ok: true, expires: expiration });
+    }
     const tg = viaAny(k => parsePaid(k, body.token));
     if (!tg) return res.status(401).json({ error: 'token' });
     await redis(['SET', `ap:paid:${tg}`, '1', 'EX', String(ONE_FREE_TTL)]);
@@ -837,7 +866,8 @@ export default async function handler(req, res) {
 
     const raw = String(body.system || '');
     if (!raw.trim()) return res.status(400).json({ error: 'empty' });
-    const { text: system, found } = scrub(raw.slice(0, MAX_INPUT));
+    if (raw.length > MAX_INPUT) return res.status(413).json({ error: 'input_too_long' });
+    const { text: system, found } = scrub(raw);
     const sysHash = sha(system);
     const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 280000 });
     const usage = {};
@@ -1002,6 +1032,7 @@ export default async function handler(req, res) {
     }
     try { await redis(['DEL', lockKey]); } catch (x) { /* замок истечёт сам через RUN_TTL */ }
     await tell(`AP_AUDIT_FAILED · шаг ${safeAction} · tg ${code.tg}`);
+    if (e instanceof IncompleteAudit) return res.status(422).json({ error: 'incomplete_audit' });
     return res.status(502).json({ error: 'bad report' });
   }
 }
