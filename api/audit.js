@@ -169,9 +169,11 @@ const STEP_FINAL = `ШАГ 3 — РЕЕСТР НАХОДОК И ПЛАН. Кар
 - id и st: первая проверка — id F1, F2… по порядку, st "new". При повторной проверке сохрани
   id, cls, p и заголовок t каждой прежней находки из previous_registry. Новые — st "new",
   id со следующего номера. Прежние id не переиспользуй.
-- verification: "test", только если приложенный результат теста описывает проверенное условие
-  именно этой находки, наблюдаемый результат и его соответствие ожидаемому поведению. Только тогда
-  предложи st "closed". В ev дословно процитируй результат из входа, в do объясни, что он подтверждает.
+- verification: "test", только если в строке результата для этой находки указаны её ID, ревизия,
+  проверенное условие и наблюдаемый результат PASS. Строка имеет формат
+  «F1 | Ревизия: … | Проверка: … | Результат: PASS — …» или английские поля Revision, Check, Result.
+  В ev дословно процитируй наблюдение ПОСЛЕ PASS, в do объясни его связь с находкой.
+  Предложи st "closed" только при выполнении условия. Для P1 это предложение отправляется на ручную сверку.
   "change" — описана правка, но результата теста нет или он не подтверждает исправление:
   сохрани st "open", в ev процитируй правку, в check напиши какую проверку ещё выполнить.
   "none" — в остальных случаях, включая новые находки. Не выдавай план теста за его результат.
@@ -226,7 +228,8 @@ const STEP_AXES = `ОЦЕНКА ОСЕЙ по карте <map>, предвари
 инструментов), plan (целостность длинного плана), joints (стыки и формат), economy (петли и расходы).
 Итоговый реестр учитывает проверку доказательств и решение по P1. При расхождении используй его статус.
 verification "reported_test" — в материалах есть результат теста от клиента. Сам AgentProof этот тест не запускал.
-"described_change" — есть описание исправления, но результат ещё не подтверждён. Не начисляй прибавку за
+"described_change" — есть описание исправления, но результат ещё не подтверждён. "critical_review" —
+критичная находка остаётся открытой до независимой проверки. Не начисляй прибавку за
 заявление о правке. notReviewed — исторический статус, по нему нельзя делать вывод о текущей версии.
 В findings каждой оси укажи только ID из итогового реестра, которые действительно повлияли на неё.
 В why объясни вклад этих находок и укажи, чего не хватает для более высокой оценки. Перескажи без дословных цитат.
@@ -338,7 +341,7 @@ export function freeView(report, rid) {
   const main = mainFinding(report.hardening);
   if (!main) return null;
   const strip = list => (list || []).map(({ n, ...x }) => x);
-  const { exploit, steps, xray, refuted, downgraded, compliance, cert, ...rest } = report;
+  const { exploit, steps, xray, refuted, pendingCritical, downgraded, compliance, cert, ...rest } = report;
   return {
     ...rest, free: true, rid, fullHours: FULL_TTL_HOURS, until: new Date(Date.now() + FULL_TTL_HOURS * 3600000).toISOString(),
     loss: (report.loss || []).slice(0, 1), battery: strip(report.battery), system: strip(report.system), channels: strip(report.channels),
@@ -376,8 +379,19 @@ async function redis(cmd) {
   const c = redisCfg();
   const r = await fetch(c.url, { method: 'POST', headers: { Authorization: `Bearer ${c.token}`, 'content-type': 'application/json' }, body: JSON.stringify(cmd) });
   if (!r.ok) throw new Error('redis ' + r.status);
-  return (await r.json()).result;
+  const result = await r.json();
+  if (result.error) throw new Error('redis command failed');
+  return result.result;
 }
+
+// Результат и отметки бесплатного прогона фиксируются вместе с погашением кода.
+const COMMIT_AUDIT = `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+if redis.call('EXISTS', KEYS[2]) == 1 then return 0 end
+if ARGV[4] ~= '' then redis.call('SET', KEYS[3], ARGV[4], 'EX', ARGV[5]) end
+for i = 4, #KEYS do redis.call('SET', KEYS[i], '1', 'EX', ARGV[3]) end
+redis.call('SET', KEYS[2], ARGV[2])
+redis.call('DEL', KEYS[1])
+return 1`;
 // Журнал прогонов AgentProof: только дозапись, каждая запись содержит хеш предыдущей —
 // удаление или правка любой записи рвёт цепочку и видна при сверке. Описание клиента в журнал не пишется.
 async function journal(ev) {
@@ -503,6 +517,8 @@ export function guardPromises(v, hits = { n: 0 }) {
 const VERDICT = { ru: ['Готов к работе', 'С оговорками', 'Сырой'], en: ['Ready', 'With caveats', 'Raw'] };
 const verdictOf = (s, lang) => VERDICT[lang][s >= 7.5 ? 0 : s >= 5 ? 1 : 2];
 
+const testRow = /^\s*(?:[-*]\s+)?(F\d{1,7})\s*\|\s*(?:Ревизия|Revision)\s*:\s*([^|]+)\|\s*(?:Проверка|Check)\s*:\s*([^|]+)\|\s*(?:Результат|Result)\s*:\s*PASS\s+[-–—]\s+(.+)$/iu;
+
 function prepareFindings(fin, prev, description, lang) {
   const current = (fin.hardening || []).map((h, i) => ({
     id: cut(h.id || `F${i + 1}`, 8), cls: LIB_IDS.has(h.cls) ? h.cls : 'NEW',
@@ -510,6 +526,14 @@ function prepareFindings(fin, prev, description, lang) {
     t: h.t || '', p: ['P1', 'P2', 'P3'].includes(h.p) ? h.p : 'P3', do: h.do || '', how: h.how || '', check: h.check || '', dmg: cut(h.dmg || '', 160), ev: cut(h.ev || '', 240).trim()
   }));
   const prior = prev?.items || [];
+  const tests = new Map();
+  const source = typeof description === 'string' ? description : '';
+  for (const line of source.split(/\r?\n/)) {
+    const row = testRow.exec(line);
+    if (!row || !row[2].trim() || !row[3].trim()) continue;
+    const id = row[1].toUpperCase();
+    tests.set(id, tests.has(id) ? null : row[4].trim());
+  }
   const hard = current.map((h, i) => {
     if (h.st === 'new') return h;
     const earlier = prior.filter(p => p.id === h.id);
@@ -519,7 +543,9 @@ function prepareFindings(fin, prev, description, lang) {
     const p = ['P1', 'P2', 'P3'].includes(earlierPriority) && earlierPriority < h.p ? earlierPriority : h.p;
     const test = fin.hardening[i].verification === 'test';
     const quoteExists = h.ev.length >= 12 && typeof description === 'string' && description.includes(h.ev);
-    if (h.st === 'closed' && matched && test && quoteExists && h.do.trim() && h.basis === 'fact') {
+    const testMatches = quoteExists && tests.get(h.id)?.includes(h.ev);
+    if (h.st === 'closed' && matched && test && testMatches && h.do.trim() && h.basis === 'fact') {
+      if (p === 'P1') return { ...h, p, st: 'open', verification: 'critical_review' };
       return { ...h, p, verification: 'reported_test' };
     }
     const described = matched && quoteExists && fin.hardening[i].verification === 'change';
@@ -537,29 +563,36 @@ function prepareFindings(fin, prev, description, lang) {
 
 function reviewFindings(prepared, devil, description, lang) {
   let { hard } = prepared;
-  // Адвокат Дьявола: снятые P1 уходят из реестра в отдельный список, ослабленные понижаются до P2
-  const reviewable = new Map(hard.filter(h => h.p === 'P1' && h.st !== 'closed' && !h.notReviewed).map(h => [h.id, h.cls]));
+  const artifacts = typeof description === 'string' ? description.split(/\r?\n/).filter(line => !testRow.test(line)).join('\n') : description;
+  // Предложение снять P1 остаётся в реестре до ручной проверки.
+  const reviewable = new Map(hard.filter(h => h.p === 'P1' && h.st !== 'closed' && !h.notReviewed && h.verification !== 'critical_review').map(h => [h.id, h.cls]));
   const dv = Object.fromEntries((devil.p1 || []).filter(d => reviewable.has(d.id))
-    .map(d => [d.id, { ...d, verdict: lawfulDevil(d, reviewable.get(d.id), description) }]));
+    .map(d => [d.id, { ...d, verdict: lawfulDevil(d, reviewable.get(d.id), artifacts) }]));
   devil = { p1: Object.values(dv) };
   const p1Decisions = verdict => hard.filter(h => h.p === 'P1' && dv[h.id]?.verdict === verdict && h.st !== 'closed').map(h => ({ id: h.id, t: h.t, why: `${dv[h.id].arg}: ${dv[h.id].why}${dv[h.id].quote ? ` — «${cut(dv[h.id].quote, 160)}»` : ''}` }));
-  const refuted = p1Decisions('removed');
+  const pendingCritical = p1Decisions('removed');
   const downgraded = p1Decisions('downgraded');
-  const refIds = new Set(refuted.map(r => r.id));
-  hard = hard.filter(h => !refIds.has(h.id)).map(h => h.p === 'P1' && dv[h.id]?.verdict === 'downgraded' ? { ...h, p: 'P2', basis: 'hypothesis', dv: 'down', how: h.how + (dv[h.id].residual ? `${lang === 'en' ? ' Residual risk: ' : ' Остаток риска: '}${dv[h.id].residual}` : '') } : h.p === 'P1' && dv[h.id]?.verdict === 'stands' ? { ...h, dv: 'ok' } : h);
+  hard = hard.map(h => {
+    if (h.p !== 'P1' || h.st === 'closed' || !dv[h.id]) return h;
+    const decision = dv[h.id];
+    if (decision.verdict === 'removed') return { ...h, verification: 'critical_review' };
+    if (decision.verdict === 'stands') return { ...h, dv: 'ok' };
+    const residual = decision.residual ? `${lang === 'en' ? ' Residual risk: ' : ' Остаток риска: '}${decision.residual}` : '';
+    return { ...h, p: 'P2', basis: 'hypothesis', dv: 'down', how: h.how + residual };
+  });
   // Опросник клиенту: не больше 10 вопросов, у каждого предрегистрация «какой ответ что значит»
   const devilQs = [...new Map((devil.p1 || []).filter(d => d.question).map(d => [d.question, `${d.id}: ${d.question}${d.prereg ? ` (${d.prereg})` : ''}`])).values()].slice(0, 10);
-  return { hard, refuted, downgraded, devilQs, restored: prepared.restored, checked: devil.p1.length };
+  return { hard, pendingCritical, downgraded, devilQs, restored: prepared.restored, checked: devil.p1.length };
 }
 
 // Блок для оценщиков строится из того же реестра, что и итоговый отчёт.
-function scoringRegistry({ hard, refuted, downgraded }) {
+function scoringRegistry({ hard, pendingCritical, downgraded }) {
   return {
     findings: hard.map(({ id, cls, p, st, basis, t, verification, notReviewed, dv, ev, do: done }) => ({
       id, cls, p, st, basis, t: cut(t, 200), verification, notReviewed, review: dv,
       ...(!notReviewed && verification === 'reported_test' ? { result: ev, explanation: cut(done, 240) } : {})
     })),
-    refuted, downgraded
+    pendingCritical, downgraded
   };
 }
 
@@ -569,7 +602,7 @@ export function normalize(map, probe, fin, ax, lang, meta, devil = { p1: [] }, d
   const ids = new Set(nodes.map(n => String(n.id)));
   if (nodes.length < 2) throw new Error('graph');
   let { hard } = reviewed;
-  const { refuted, downgraded, devilQs, restored, checked } = reviewed;
+  const { pendingCritical, downgraded, devilQs, restored, checked } = reviewed;
   const openP1 = hard.filter(h => h.p === 'P1' && h.st !== 'closed');
   const axisCaps = new Set();
   if (openP1.some(h => h.cls === 'D1')) axisCaps.add('tools');
@@ -595,10 +628,10 @@ export function normalize(map, probe, fin, ax, lang, meta, devil = { p1: [] }, d
   const top3 = hard.filter(h => h.st !== 'closed').sort((a, b) => rank[a.p] - rank[b.p]).slice(0, 3).map(h => ({ id: h.id, p: h.p, t: h.t }));
   const confs = [...(map.agents || []), ...(map.links || []), ...(map.channels || [])].map(x => x.conf);
   const coverage = { declared: confs.filter(c => c === 'declared').length, inferred: confs.filter(c => c === 'inferred').length, unknown: confs.filter(c => c === 'unknown').length };
-  const scoredIds = new Set([...hard.filter(h => !h.notReviewed), ...refuted].map(h => h.id));
+  const scoredIds = new Set(hard.filter(h => !h.notReviewed).map(h => h.id));
   return {
     name: map.name || '', score, verdict: verdictOf(score, lang), note: capNote + (map.note || ''),
-    ...(meta.prev ? { prev_score: meta.prev.score } : {}),
+    ...(meta.prev ? { prev_score: meta.prev.score, prev_signed: meta.prev.signed === true } : {}),
     strong: map.strong || '',
     axes: AXES.map(([k, w, ru, en]) => ({
       key: k, t: lang === 'en' ? en : ru, w, s: clamp(assessedAxes[k]?.score, 0, 10), why: assessedAxes[k]?.why || '',
@@ -612,7 +645,8 @@ export function normalize(map, probe, fin, ax, lang, meta, devil = { p1: [] }, d
     },
     channels: (map.channels || []).map(c => ({ ch: c.ch, state: c.state, n: c.n })),
     gaps: [...(map.gaps || []).map(g => typeof g === 'string' ? g : `${g.need}${g.blocks ? ' — нужно для: ' + g.blocks : ''}`), ...devilQs],
-    refuted, downgraded, registryRestored: restored, devil: { checked, stands: checked - downgraded.length - refuted.length, down: downgraded.length, removed: refuted.length },
+    refuted: [], pendingCritical, downgraded, registryRestored: restored,
+    devil: { checked, stands: checked - downgraded.length - pendingCritical.length, down: downgraded.length, removed: 0, pending: pendingCritical.length },
     links: (map.links || []).map(l => ({ f: agentName[l.f] || l.f, t: agentName[l.t] || l.t, payload: l.payload, format: l.format, conf: l.conf })),
     boundaries: (map.boundaries || []).map(b => ({ src: b.src, enters: agentName[b.enters] || b.enters, reaches: (b.reaches || []).slice(0, 8) })),
     xray: (probe.xray || []).map(x => ({ agent: agentName[x.agent] || x.agent, px: x.px, quote: x.quote, why: x.why })),
@@ -684,6 +718,7 @@ async function ask(client, schema, content, maxTokens, effort, usage) {
     // Ответ обрезан на середине JSON: размышления съели лимит (большая система, 17.11.2026). Один повтор с коротким
     // размышлением в том же лимите: так ответ влезает и укладывается во время функции (maxDuration 300 с).
     if (!/structured output|max_tokens/i.test(String(e))) throw e;
+    usage.low_effort_retries = (usage.low_effort_retries || 0) + 1;
     effort = 'low';
     try {
       r = await call(model);
@@ -694,6 +729,7 @@ async function ask(client, schema, content, maxTokens, effort, usage) {
   }
   if (r.stop_reason === 'refusal') { model = FALLBACK_MODEL; r = await call(model); }
   for (const k of ['input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens']) usage[k] = (usage[k] || 0) + (r.usage?.[k] || 0);
+  if ((r.usage?.output_tokens || 0) >= maxTokens * 0.90) usage.near_output_limit = (usage.near_output_limit || 0) + 1;
   if (!r.parsed_output && r.stop_reason === 'max_tokens') throw new IncompleteAudit('incomplete model response');
   if (!r.parsed_output) throw new Error('no output, stop=' + r.stop_reason);
   return { out: r.parsed_output, model };
@@ -948,7 +984,7 @@ export default async function handler(req, res) {
     const prepared = prepareFindings(st.fin, prev, system, lang);
     let devil = st.devil;
     if (st.step === 'final') {
-      const p1 = prepared.hard.filter(h => h.p === 'P1' && h.st !== 'closed' && !h.notReviewed)
+      const p1 = prepared.hard.filter(h => h.p === 'P1' && h.st !== 'closed' && !h.notReviewed && h.verification !== 'critical_review')
         .map(({ id, cls, t, how }) => ({ id, cls, t, how }));
       devil = p1.length
         ? (await ask(client, DevilS, [...docBlocks(lang, system, st.nonce), analysisBlock('p1', st.nonce, p1), framedStep(STEP_DEVIL, st.nonce)], 8000, 'medium', usage)).out
@@ -972,10 +1008,11 @@ export default async function handler(req, res) {
     if (prev && !prev.signed) await journal({ ev: 'prev_unsigned', run: st.run });
     const ax = mergeAxes(axRuns.map(r => r.out));
     const total = addUsage(st.usage, usage);
-    const meta = { total: raw.length, checked: Math.min(raw.length, MAX_INPUT), source: 'description', model: st.model, date: new Date().toISOString().slice(0, 10), prev, found };
+    const meta = { total: raw.length, checked: raw.length, source: 'description', model: st.model, date: new Date().toISOString().slice(0, 10), prev, found,
+      low_effort_retries: total.low_effort_retries || 0, near_output_limit: total.near_output_limit || 0 };
     const hits = { n: 0 };
     const rep0 = normalize(st.map, st.probe, st.fin, ax, lang, meta, devil, system, reviewed);
-    const dch = [...rep0.refuted.map(d => ({ id: d.id, v: 'removed' })),
+    const dch = [...rep0.pendingCritical.map(d => ({ id: d.id, v: 'pending_review' })),
       ...rep0.downgraded.map(d => ({ id: d.id, v: 'downgraded' }))];
     if (dch.length) await journal({ ev: 'devil', run: st.run, changes: dch });
     if (rep0.registryRestored) await journal({ ev: 'registry_restored', run: st.run, count: rep0.registryRestored });
@@ -985,44 +1022,44 @@ export default async function handler(req, res) {
     report.basis.found = undefined;
     { const pv = regView({ score: report.score, items: (report.hardening || []).map((h, i) => ({ id: h.id || `F${i + 1}`, p: h.p, cls: h.cls || '', st: h.st || 'open', t: h.t })) });
       if (pv) report.reg = regSig(secret, pv); }
-    // код гасится только после того, как отчёт собран
-    await redis(['SET', usedKey, new Date().toISOString()]);
-    await redis(['DEL', lockKey]);
-    // Реестр-Бенчмарк: обезличенная статистика (без описания, без tg) — основа будущего публичного индекса
-    const cnt = p => report.hardening.filter(h => h.p === p && h.st !== 'closed').length;
-    await redis(['LPUSH', 'ap:stats', JSON.stringify({ d: meta.date, rubric: RUBRIC, lib: LIB_VERSION, score: report.score, agents: (st.map.agents || []).length,
-      ch_closed: report.channels.filter(c => c.state === 'closed').length, ch_total: report.channels.length, p1: cnt('P1'), p2: cnt('P2'), p3: cnt('P3'),
-      classes: [...new Set(report.hardening.map(h => h.cls).filter(c => c !== 'NEW'))], retest: !!prev, refuted: report.refuted.length,
-      ...(body.tag ? { tag: String(body.tag).slice(0, 12) } : {}) })]);  // tag — внутренние прогоны (эталонный набор), в витрину не попадают
-    await redis(['DEL', 'ap:public']);
-    await redis(['LTRIM', 'ap:stats', '0', '9999']);
-    await journal({ ev: 'report', run: st.run, score: report.score, p1: cnt('P1'), refuted: report.refuted.length, promises_cut: hits.n, tokens: Math.round(weight(total)) });
-    // Мета-флаг калибровки адвоката: снято больше трети P1 — шум на ступени «по описанию»
-    if (report.devil.checked >= 3 && report.devil.removed * 3 > report.devil.checked) await tell(`калибровка: адвокат снял ${report.devil.removed} из ${report.devil.checked} P1 — шум на ступени по описанию, посмотреть реестр (run ${st.run.slice(0, 8)})`);
-    const sec = Math.round((Date.now() - st.t0) / 1000);
-    const day = new Date().toISOString().slice(0, 10);
-    const fv = await Promise.all(HIT_EVENTS.map(e => redis(['GET', `ap:hits:${day}:${e}`]).then(v => Number(v) || 0)));
-    const F = Object.fromEntries(HIT_EVENTS.map((e, i) => [e, fv[i]]));
-    await tell(`проверка прошла · tg ${code.tg} · балл ${report.score} (${report.verdict}) · разброс осей ±${report.spread} · ` +
-      `адвокат: P1 ${report.devil.checked}, выстояли ${report.devil.stands}, понижены ${report.devil.down}, сняты ${report.devil.removed} · ` +
-      `${meta.checked.toLocaleString('ru')} знаков · ${st.model} · ${sec} с · токены: вход ${total.input_tokens || 0}, ` +
-      `из кеша ${total.cache_read_input_tokens || 0}, запись в кеш ${total.cache_creation_input_tokens || 0}, выход ${total.output_tokens || 0} (усл. ${Math.round(weight(total))})` +
-      (hits.n ? ` · убрано запрещённых обещаний: ${hits.n}` : '') + (found.secrets || found.pii ? ` · вырезано: секретов ${found.secrets}, ПДн ${found.pii}` : '') +
-      `\nВоронка за сегодня: открыли сайт ${F.view} · дали согласие ${F.consent} · код принят ${F.code_ok} · запустили ${F.start} · отчёт ${F.report} · «исправить через Екатерину» ${F.talk} · задачи разработчику ${F.dev}`);
-    // Режим первого прогона включается переменной AP_TEASER=1. Повторная проверка идёт полной.
     const isFree = process.env.AP_TEASER === '1' && !prev && !(await redis(['GET', `ap:paid:${code.tg}`]));
-    if (isFree) {
-      await redis(['SET', `ap:free:${code.tg}`, '1', 'EX', String(ONE_FREE_TTL)]);
-      await redis(['SET', `ap:proj:${sysHash}`, '1', 'EX', String(ONE_FREE_TTL)]);
-      const print = projectPrint(st.map);
-      if (print) await redis(['SET', `ap:proj:${print}`, '1', 'EX', String(ONE_FREE_TTL)]);
-    }
     const teaser = isFree ? freeView(report, st.run) : null;
-    if (teaser) {
-      await redis(['SET', `ap:full:${st.run}`, seal(secret, { tg: code.tg, report }), 'EX', String(FULL_TTL_HOURS * 3600)]);
-      return res.status(200).json(teaser);
+    const keys = [lockKey, usedKey, `ap:full:${st.run}`];
+    if (isFree) {
+      keys.push(`ap:free:${code.tg}`, `ap:proj:${sysHash}`);
+      const print = projectPrint(st.map);
+      if (print && print !== sysHash) keys.push(`ap:proj:${print}`);
     }
-    return res.status(200).json(report);
+    const full = teaser ? seal(secret, { tg: code.tg, report }) : '';
+    const completed = await redis(['EVAL', COMMIT_AUDIT, String(keys.length), ...keys, st.run,
+      new Date().toISOString(), String(ONE_FREE_TTL), full, String(FULL_TTL_HOURS * 3600)]);
+    if (completed !== 1) return res.status(409).json({ error: 'expired run' });
+    try {
+      // Реестр-Бенчмарк: обезличенная статистика (без описания, без tg) — основа будущего публичного индекса
+      const cnt = p => report.hardening.filter(h => h.p === p && h.st !== 'closed').length;
+      await redis(['LPUSH', 'ap:stats', JSON.stringify({ d: meta.date, rubric: RUBRIC, lib: LIB_VERSION, score: report.score, agents: (st.map.agents || []).length,
+        ch_closed: report.channels.filter(c => c.state === 'closed').length, ch_total: report.channels.length, p1: cnt('P1'), p2: cnt('P2'), p3: cnt('P3'),
+        classes: [...new Set(report.hardening.map(h => h.cls).filter(c => c !== 'NEW'))], retest: !!prev, refuted: report.refuted.length,
+        ...(body.tag ? { tag: String(body.tag).slice(0, 12) } : {}) })]);  // tag — внутренние прогоны (эталонный набор), в витрину не попадают
+      await redis(['DEL', 'ap:public']);
+      await redis(['LTRIM', 'ap:stats', '0', '9999']);
+      await journal({ ev: 'report', run: st.run, score: report.score, p1: cnt('P1'), refuted: report.refuted.length, promises_cut: hits.n, tokens: Math.round(weight(total)) });
+      // Мета-флаг калибровки адвоката: снято больше трети P1 — шум на ступени «по описанию»
+      if (report.devil.checked >= 3 && report.devil.removed * 3 > report.devil.checked) await tell(`калибровка: адвокат снял ${report.devil.removed} из ${report.devil.checked} P1 — шум на ступени по описанию, посмотреть реестр (run ${st.run.slice(0, 8)})`);
+      const sec = Math.round((Date.now() - st.t0) / 1000);
+      const day = new Date().toISOString().slice(0, 10);
+      const fv = await Promise.all(HIT_EVENTS.map(e => redis(['GET', `ap:hits:${day}:${e}`]).then(v => Number(v) || 0)));
+      const F = Object.fromEntries(HIT_EVENTS.map((e, i) => [e, fv[i]]));
+      await tell(`проверка прошла · tg ${code.tg} · балл ${report.score} (${report.verdict}) · разброс осей ±${report.spread} · ` +
+        `адвокат: P1 ${report.devil.checked}, выстояли ${report.devil.stands}, понижены ${report.devil.down}, сняты ${report.devil.removed} · ` +
+        `${meta.checked.toLocaleString('ru')} знаков · ${st.model} · ${sec} с · токены: вход ${total.input_tokens || 0}, ` +
+        `из кеша ${total.cache_read_input_tokens || 0}, запись в кеш ${total.cache_creation_input_tokens || 0}, выход ${total.output_tokens || 0} (усл. ${Math.round(weight(total))})` +
+        (hits.n ? ` · убрано запрещённых обещаний: ${hits.n}` : '') + (found.secrets || found.pii ? ` · вырезано: секретов ${found.secrets}, ПДн ${found.pii}` : '') +
+        `\nВоронка за сегодня: открыли сайт ${F.view} · дали согласие ${F.consent} · код принят ${F.code_ok} · запустили ${F.start} · отчёт ${F.report} · «исправить через Екатерину» ${F.talk} · задачи разработчику ${F.dev}`);
+    } catch {
+      console.error('AP_REPORT_TELEMETRY_FAILED');
+    }
+    return res.status(200).json(teaser || report);
   } catch (e) {
     const safeAction = ['check', 'map', 'probe', 'final', 'review', 'verify', 'flag'].includes(action) ? action : 'unknown';
     console.error('AP_AUDIT_FAILED', safeAction);

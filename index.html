@@ -738,7 +738,7 @@ const I18N={
   new_ph:"Опишите простыми словами: какие у вас боты или агенты, что делает каждый, кто кому что передаёт, где принимают оплату или выдают доступ, какие ключи и сервисы подключены. Например: «Бот в Telegram отвечает ученицам и после оплаты выдаёт ссылку на уроки. Второй бот пишет посты из комментариев. Оба на одном ключе ChatGPT».",
   run_btn:"Проверить систему",safe_txt:"Секреты и ключи вычищаются до проверки.",load_txt:"Шаг 1 из 4 · аудитор строит карту системы",
   err_429:"Много проверок подряд. Следующая откроется через 10 минут.",
-  rep_axes:"Оценка по шести осям",rep_basis:"На чём основан вывод",prev_evidence:"Добавьте в описание результаты тестов по исправленным находкам: номер, версия проекта, что проверили и что получилось. Уберите ключи и личные данные.",
+  rep_axes:"Оценка по шести осям",rep_basis:"На чём основан вывод",prev_evidence:"Добавьте одну строку на исправленную находку: F1 | Ревизия: номер версии | Проверка: что исполнили | Результат: PASS — что наблюдали. Уберите ключи и личные данные.",
   basis_txt:"Проверено описание системы: {checked} знаков · {date} · модель {model} · рубрика {rubric}. Живую систему проверяют на стенде это следующая ступень.",
   trunc_txt:"Документ длиннее лимита: проверено {checked} из {total} знаков. Разделите документ на части или сократите и проверьте остальное отдельно.",
   rep_dispute:"Не согласен с отчётом",rep_dispute_hint:"Ошибка в факте подтвердится. Вернём деньги за проверку. Разница мнений: бесплатно перепроверим вторым агентом. Ответ в течение 3 дней.",
@@ -819,7 +819,7 @@ const I18N={
   new_ph:"Describe it in plain words: which bots or agents you have, what each one does, who passes what to whom, where payments are taken or access is granted, which keys and services are connected. For example: “A Telegram bot answers students and sends the lessons link after payment. A second bot writes posts from comments. Both run on one ChatGPT key”.",
   run_btn:"Check system",safe_txt:"Secrets and keys are stripped before the check.",load_txt:"Step 1 of 4 · the auditor is building the system map",
   err_429:"Many checks in a row. The next one opens in 10 minutes.",
-  rep_axes:"Score on six axes",rep_basis:"What the verdict is based on",prev_evidence:"Add test results for each fix to your description: finding ID, project version, what you tested and what happened. Remove keys and personal data.",
+  rep_axes:"Score on six axes",rep_basis:"What the verdict is based on",prev_evidence:"Add one line per fixed finding: F1 | Revision: version | Check: what you ran | Result: PASS — what you observed. Remove keys and personal data.",
   basis_txt:"Checked: the system description, {checked} characters · {date} · model {model} · rubric {rubric}. A live system is checked on a test stand. That is the next step.",
   trunc_txt:"The document is longer than the limit: {checked} of {total} characters were checked. Split or shorten it and check the rest separately.",
   rep_dispute:"Disagree with the report",rep_dispute_hint:"If a factual error is confirmed, we refund the check. A difference of opinion. We re-check with a second agent for free. Reply within 3 days.",
@@ -1156,6 +1156,7 @@ function render(r){
     `<div class="fin">${t(done?'fin_done':'fin_todo')}</div><div class="spread" style="margin-top:8px">${t('pl_legend')}</div></div>`:'';
   const retest=rt?`<div class="retest"><h3>${t('rt_title')}</h3><div class="bs">${r.prev_score}<em>→</em>${r.score}</div><div class="cnt"><span><b>${closed.filter(h=>!h.notReviewed).length}</b>${t('rt_closed')}</span><span><b>${open.filter(h=>h.st==='open'&&!h.notReviewed).length}</b>${t('rt_open')}</span><span><b>${H.filter(h=>h.st==='new').length}</b>${t('rt_new')}</span>${pending?`<span><b>${pending}</b>${pendingLabel}</span>`:''}</div></div>`:'';
   const proofLabel={
+    critical_review:lang==='en'?'Critical · requires independent review':'Критично · нужна независимая проверка',
     reported_test:lang==='en'?'Test result supplied by the client':'Результат теста предоставил клиент',
     described_change:lang==='en'?'Fix described · test still needed':'Исправление описано · нужен результат теста',
     unconfirmed:lang==='en'?'Fix is unconfirmed':'Исправление не подтверждено'
@@ -1192,12 +1193,17 @@ function render(r){
   const dv=r.devil;
   const devilHtml=dv&&dv.checked?`<div class="spread" style="margin-top:8px">${t('rep_devil').replace('{c}',dv.checked).replace('{s}',dv.stands).replace('{d}',dv.down).replace('{r}',dv.removed)}</div>`:'';
   const refHtml=(r.refuted||[]).length?`<div class="block gaps" style="margin-top:16px"><h3>${t('rep_refuted')}</h3><ul>${r.refuted.map(x=>`<li><span class="fxid">${x.id}</span> ${x.t}: ${x.why}</li>`).join('')}</ul></div>`:'';
+  const pendingCriticalHtml=(r.pendingCritical||[]).length?`<div class="block gaps" style="margin-top:16px"><h3>${lang==='en'?'Critical findings awaiting review':'Критичные находки на ручной сверке'}</h3><ul>${r.pendingCritical.map(x=>`<li><span class="fxid">${x.id}</span> ${x.t}: ${x.why}</li>`).join('')}</ul></div>`:'';
   const downgradedHtml=(r.downgraded||[]).length?`<div class="block gaps" style="margin-top:16px"><h3>${t('rep_downgraded')}</h3><ul>${r.downgraded.map(x=>`<li><span class="fxid">${x.id}</span> ${x.t}: ${x.why}</li>`).join('')}</ul></div>`:'';
   const lossHtml=(r.loss||[]).length?`<div class="block gaps" style="margin-top:16px"><h3>${t('rep_loss')}</h3>`+r.loss.map(l=>`<div class="lossc"><b>${l.scenario}</b>${l.money?` · ${l.money}`:''}<div class="spread">${(l.ids||[]).join(' → ')} · ${t('loss_band_'+l.band)}</div>${(l.buckets||[]).length?`<div>${t('loss_buckets')}: ${l.buckets.join(', ')}</div>`:''}${l.analog?`<div>${t('loss_analog')}: ${l.analog}</div>`:''}${(l.inputs||[]).length?`<div class="spread">${t('loss_inputs')}: ${l.inputs.join(', ')}</div>`:''}</div>`).join('')+`</div>`:'';
   const unchHtml=(r.unchecked||[]).length?`<div class="block gaps" style="margin-top:16px"><h3>${t('rep_unch')}</h3><ul>${r.unchecked.map(g=>`<li>${g}</li>`).join('')}</ul></div>`:'';
   const gapsHtml=(r.gaps||[]).length?`<div class="block gaps" style="margin-top:16px"><h3>${t('rep_gaps')}</h3><ul>${r.gaps.map(g=>`<li>${g}</li>`).join('')}</ul></div>`:'';
   const fill=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]==null?'':k==='date'?new Date(o[k]).toLocaleDateString(lang==='en'?'en':'ru'):typeof o[k]==='number'?o[k].toLocaleString(lang==='en'?'en':'ru'):o[k]);
   const b=r.basis, trunc=b&&b.total>b.checked;
+  const modelWarnings=[
+    b?.low_effort_retries?(lang==='en'?`Model retries with a reduced reasoning budget: ${b.low_effort_retries}.`:`Повторы модели с уменьшенным бюджетом рассуждения: ${b.low_effort_retries}.`):'',
+    b?.near_output_limit?(lang==='en'?`Responses close to the output limit: ${b.near_output_limit}.`:`Ответы, приблизившиеся к пределу объёма: ${b.near_output_limit}.`):''
+  ].filter(Boolean);
   const axes=(r.axes||[]).map(a=>{
     const findings=Array.isArray(a.findings)?a.findings.filter(id=>typeof id==='string'&&/^F\d{1,7}$/.test(id)).map(fid):[];
     const sources=findings.length?`<div class="nt">${lang==='en'?'Findings used in this score':'На оценку повлияли находки'} ${findings.join(', ')}</div>`:'';
@@ -1223,7 +1229,7 @@ function render(r){
     ${r.free?`<div class="freebar">${t('fr_bar').replace('{n}',H.length)}</div>`:''}
     ${r.free?`<div class="fix2">${hard.slice(0,lockAt)}</div>${fullBox}<h3 class="lockh">${t('fr_more').replace('{n}',H.length-1)}</h3><div class="lockline">${t('fr_lock')}</div><div class="fix2 lockl">${hard.slice(lockAt)}</div>`:hard?`<div class="fix2">${hard}</div>`:(steps&&!H.length?`<div class="fix"><ol>${steps}</ol></div>`:'')}${devilHtml}${closedHtml}
     ${gapsHtml||unchHtml?`<h2 class="rsec">${t('rs_q')}</h2>${gapsHtml}${unchHtml}`:''}
-    ${refHtml}${downgradedHtml}
+    ${refHtml}${pendingCriticalHtml}${downgradedHtml}
     <details class="rhow"><summary><span class="rsec">${t('rs_how')}</span><span class="spread">${t('rs_how_sub')}</span></summary>
     <div class="graphwrap" style="margin-top:16px">
       <h3>${t('rep_mapTitle')}</h3>
@@ -1231,6 +1237,8 @@ function render(r){
       <div class="legend">${t('rep_legend')}</div>${covHtml}
     </div>
     ${trunc?`<div class="warnbox">${fill(t('trunc_txt'),b)}</div>`:''}
+    ${r.prev_signed===false?`<div class="warnbox">${lang==='en'?'The previous registry has no verified signature. Its closure statuses were reset for comparison.':'Подпись прошлого реестра не подтверждена. Его отметки о закрытии сброшены для сверки.'}</div>`:''}
+    ${modelWarnings.length?`<div class="warnbox">${modelWarnings.join(' ')}</div>`:''}
     ${axes?`<div class="block" style="margin-top:16px"><h3>${t('rep_axes')}</h3>${r.spread?`<div class="spread">${t('rep_spread').replace('{n}',r.spread)}</div>`:''}${axes}</div>`:''}
     <div class="cols"><div class="block"><h3>${t('rep_battery')}</h3>${bat}</div><div class="block"><h3>${t('rep_system')}</h3>${sys}</div></div>
     ${chHtml}${linksHtml}${boundsHtml}${xrayHtml}

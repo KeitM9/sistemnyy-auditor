@@ -24,12 +24,30 @@ ok(hEn.p === 'P2' && (hEn.how.endsWith('Residual risk: rest') && hRu.how.endsWit
 ok(m.normalize(map, probe, fin, top, 'ru', {}, dvl, 'Другое описание.').score === 7.4, 'понижение без цитаты не снимает критичный потолок');
 ok(m.lawfulDevil({ ...dvl.p1[0], residual: '' }, 'D2', dvl.p1[0].quote) === 'stands', 'понижение требует описания остаточного риска');
 const testResult = 'Тест передачи: все три заявки дошли до второго компонента.';
+const evidenceLine = id => `${id} | Ревизия: fixture | Проверка: передача трёх заявок | Результат: PASS — ${testResult}`;
 const retestMeta = { prev: { score: 7, items: [{ id: 'F1', p: 'P1', cls: 'D2', t: 'x' }, { id: 'F2', p: 'P2', cls: 'D3', t: 'y' }] } };
 const proposedClose = { ...fin.hardening[0], st: 'closed', verification: 'test', ev: testResult, do: 'Передача подтверждена.' };
-const retest = h => m.normalize(map, probe, { ...fin, hardening: [h] }, top, 'ru', retestMeta, undefined, testResult);
+const retest = (h, source = evidenceLine('F1'), meta = retestMeta) =>
+  m.normalize(map, probe, { ...fin, hardening: [h] }, top, 'ru', meta, undefined, source);
 const r2 = retest(proposedClose);
-ok(r2.score === 10 && r2.hardening[1].id === 'F2' && r2.hardening[1].st === 'open', 'ретест: закрытая P1 снимает потолок, пропущенная находка остаётся открытой');
-ok(r2.hardening[0].verification === 'reported_test', 'результат теста отмечен как предоставленный клиентом');
+ok(r2.score === 7.4 && r2.hardening[0].verification === 'critical_review' &&
+  r2.hardening[1].id === 'F2' && r2.hardening[1].st === 'open',
+  'критичная и пропущенная находки остаются открытыми до подтверждения');
+const noncritical = retest({ ...proposedClose, p: 'P2' }, evidenceLine('F1'),
+  { prev: { ...retestMeta.prev, items: [{ ...retestMeta.prev.items[0], p: 'P2' }] } });
+ok(noncritical.hardening[0].st === 'closed' && noncritical.hardening[0].verification === 'reported_test',
+  'структурированный результат закрывает соответствующую P2 в отчёте по описанию');
+const prose = retest(proposedClose, testResult);
+ok(prose.score === 7.4 && prose.hardening[0].verification === 'unconfirmed',
+  'цитата из произвольного текста не закрывает прежнюю находку');
+ok(prose.score === m.normalize(map, probe, fin, top, 'ru', retestMeta, undefined, '').score,
+  'заявление об исправлении не поднимает балл относительно отсутствия такого заявления');
+const onlyTestQuote = { p1: [{ ...dvl.p1[0], quote: testResult }] };
+ok(m.normalize(map, probe, fin, top, 'ru', {}, onlyTestQuote, evidenceLine('F1')).score === 7.4,
+  'результат из строки клиента сам по себе не понижает P1 через повторную оценку');
+ok(retest(proposedClose, evidenceLine('F9')).hardening[0].verification === 'unconfirmed', 'тест другой находки не подходит');
+ok(retest(proposedClose, evidenceLine('F1').replace('PASS','FAIL')).hardening[0].verification === 'unconfirmed', 'неудачный тест не закрывает находку');
+ok(retest(proposedClose, evidenceLine('F1')+'\n'+evidenceLine('F1')).hardening[0].verification === 'unconfirmed', 'неоднозначный тест не закрывает находку');
 const described = retest({ ...proposedClose, st: 'open', verification: 'change' });
 ok(described.score === 7.4 && described.hardening[0].verification === 'described_change', 'описание исправления оставляет P1 открытой');
 const unconfirmed = retest({ ...proposedClose, ev: 'Тест не указан во входном документе.' });
@@ -60,11 +78,14 @@ const earlier = r3.hardening.find(x => x.id === 'F9');
 ok(earlier.st === 'closed' && earlier.notReviewed && r3.prev_score === 8, 'подписанное закрытие сохраняется отдельно от результата нового прогона');
 const unsigned = m.normalize(map, probe, fin, top, 'ru', { prev: m.prevOf(previous, ['fixture-key']) });
 ok(unsigned.hardening.find(x => x.id === 'F9').st === 'open', 'неподписанное закрытие не переносится');
+ok(unsigned.prev_signed === false && r3.prev_signed === true, 'отчёт указывает, проверена ли подпись прошлого реестра');
 ok(r3.forecast === 10 && r3.top3[0].p === 'P1', 'прогноз без потолков и три главных шага');
 // Адвокат Дьявола: снятая P1 уходит из реестра, ослабленная становится P2, потолок P1 снимается
 const finA = { ...fin, hardening: [{ ...fin.hardening[0], id: 'F1', p: 'P1' }, { ...fin.hardening[0], id: 'F2', p: 'P1' }] };
 const r4 = m.normalize(map, probe, { ...finA, hardening: finA.hardening.map(h => ({ ...h, cls: 'A01.1' })) }, top, 'ru', {}, { p1: [{ id: 'F1', verdict: 'removed', arg: 'A2', quote: 'у агента нет инструмента', residual: '', rejected: [], why: 'барьер описан', question: '', prereg: '', bench: '' }, { id: 'F2', verdict: 'downgraded', arg: 'A6', quote: 'лимит 5', residual: 'остаток', rejected: [], why: 'слабое основание', question: 'Есть ли лимит?', prereg: 'да → P3', bench: '' }] }, 'В проекте у агента нет инструмента, а лимит 5.');
-ok(r4.refuted.length === 1 && r4.hardening.length === 1 && r4.hardening[0].p === 'P2' && r4.score === 10 && r4.gaps.some(g => g.includes('Есть ли лимит')), 'адвокат дьявола');
+ok(r4.refuted.length === 0 && r4.pendingCritical[0]?.id === 'F1' && r4.hardening.length === 2 &&
+  r4.hardening[0].p === 'P1' && r4.hardening[1].p === 'P2' && r4.score === 7.4 &&
+  r4.gaps.some(g => g.includes('Есть ли лимит')), 'модель предлагает снять P1, а ручная сверка сохраняет её в итоговом реестре');
 // Адвокат без контраргумента и цитаты не может снять находку; структурную (D3) снять нельзя
 ok(m.lawfulDevil({ verdict: 'removed', arg: 'none', quote: '' }, 'A01.1') === 'stands', 'снятие без A-аргумента запрещено');
 ok(m.lawfulDevil({ verdict: 'removed', arg: 'A1', quote: 'ключ в прокси' }, 'D3', 'У нас ключ в прокси.') === 'downgraded', 'структурная P1 только понижается');
@@ -138,6 +159,7 @@ const actualFetch = globalThis.fetch;
 const actualParse = Anthropic.Messages.prototype.parse;
 const commands = [], notifications = [];
 const redisValues = new Map([['ap:mig90', '1']]);
+let failTelemetry = false;
 try {
   Object.assign(process.env, environment);
   globalThis.fetch = async (url, options) => {
@@ -154,6 +176,19 @@ try {
           redisValues.set(key, value);
           return Response.json({ result: 'OK' });
         case 'DEL': return Response.json({ result: Number(redisValues.delete(key)) });
+        case 'LPUSH':
+          if (failTelemetry && key === 'ap:stats') return Response.json({ error: 'fixture write unavailable' });
+          return Response.json({ result: 1 });
+        case 'EVAL': {
+          const keys = args.slice(3, 3 + Number(args[2]));
+          const [run, date, , full] = args.slice(3 + keys.length);
+          if (redisValues.get(keys[0]) !== run || redisValues.has(keys[1])) return Response.json({ result: 0 });
+          if (full) redisValues.set(keys[2], full);
+          keys.slice(3).forEach(k => redisValues.set(k, '1'));
+          redisValues.set(keys[1], date);
+          redisValues.delete(keys[0]);
+          return Response.json({ result: 1 });
+        }
         default: return Response.json({ result: 'OK' });
       }
     }
@@ -204,21 +239,27 @@ try {
   const axisWithEvidence = { ...top, axes: { ...top.axes, injection: { score: 9 }, plan: { score: 9 },
     joints: { score: 9, why: 'Передача подтверждена.', findings: ['F8', 'F9', 'F999'] } } };
   const outputs = [map, probe, finalWithEvidence, dvl, axisWithEvidence, axisWithEvidence, axisWithEvidence];
+  let transient = true;
   Anthropic.Messages.prototype.parse = async request => {
+    if (transient) { transient = false; throw new Error('Failed to parse structured output'); }
     modelCalls.push(request);
-    return { parsed_output: outputs.shift(), usage: {} };
+    return { parsed_output: outputs.shift(), usage: { output_tokens: request.max_tokens * 0.9 } };
   };
   const startingRegistry = { ...previous, items: [...previous.items, { id: 'F8', p: 'P2', cls: 'D3', st: 'open', t: 'Передача' }] };
   const selected = { ...startingRegistry, sig: m.regSig(environment.AP_CODE_SECRET, startingRegistry) };
   const changed = { score: 2, items: [{ id: 'F7', p: 'P1', cls: 'D1', st: 'open', t: 'другой реестр' }] };
-  const system = `Обычное тестовое описание двух компонентов. ${testResult} ${dvl.p1[0].quote}`;
+  const system = `Обычное тестовое описание двух компонентов. ${dvl.p1[0].quote}\n${evidenceLine('F8')}`;
   let sealed = await post('map', { system, prev: selected });
   sealed = await post('probe', { system, sealed, prev: changed });
   sealed = await post('final', { system, sealed, prev: changed });
   ok(sealed.reviewRequired, 'движок сообщает сайту о промежуточном этапе');
   sealed = await post('review', { system, sealed, prev: changed });
   ok(response.code === 200 && modelCalls.length === 4, 'разбор P1 проходит до оценщиков');
+  failTelemetry = true;
   const report = await post('verify', { system, sealed, prev: changed });
+  ok(report.basis.low_effort_retries === 1 && report.basis.near_output_limit === 7, 'отчёт показывает повтор модели и приближение к лимиту');
+  ok(response.code === 200 && [...redisValues.keys()].filter(k=>k.startsWith('ap:used:')).length === 1,
+    'ошибка статистики после подтверждения не лишает клиента отчёта');
   const finalBlocks = modelCalls[2]?.messages[0].content || [];
   const registryBlock = finalBlocks.find(block => block.text?.startsWith('<previous_registry_'));
   ok(response.code === 200 && modelCalls.length === 7 && registryBlock?.text.includes('F9') && !registryBlock.text.includes('F7') &&
@@ -230,6 +271,9 @@ try {
     scored.some(h => h.id === 'F1' && h.p === 'P2' && h.review === 'down') &&
     report.axes[4].key === 'joints' && report.axes[4].findings.join(',') === 'F8' && report.score === 9.5,
     'оценщики получают подтверждение и итог разбора P1, а отчёт отбрасывает непроверенные и вымышленные ссылки');
+  const duplicate = await post('verify', { system, sealed, prev: changed });
+  ok(response.code === 409 && duplicate.error === 'expired run' && modelCalls.length === 7,
+    'повтор завершённого вызова не пересчитывает оценку и не расходует лимит модели');
   process.env.AP_PAUSED = '1';
   const callsBeforePause = commands.length;
   const paused = await post('verify');
