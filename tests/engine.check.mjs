@@ -1,5 +1,6 @@
 // Самопроверка логики движка без обращения к модели: node tests/engine.check.mjs
 import crypto from 'node:crypto';
+import Anthropic from '@anthropic-ai/sdk';
 import * as m from '../api/audit.js';
 const A = s => Object.fromEntries(['secrets', 'injection', 'tools', 'plan', 'joints', 'economy'].map(k => [k, { score: s, why: 'w' }]));
 const ok = (c, msg) => { if (!c) { console.error('FAIL', msg); process.exit(1); } };
@@ -19,9 +20,23 @@ ok(!/[а-яё]/i.test(rEn.hardening[0].seen + rEn.matched[0]), 'EN-отчёт: �
 const dvl = { p1: [{ id: 'F1', verdict: 'downgraded', arg: 'A1', why: 'w', quote: 'q', residual: 'rest', rejected: [] }] };
 const hEn = m.normalize(map, probe, fin, top, 'en', {}, dvl).hardening[0], hRu = m.normalize(map, probe, fin, top, 'ru', {}, dvl).hardening[0];
 ok(hEn.p === 'P2' && (hEn.how.endsWith('Residual risk: rest') && hRu.how.endsWith('Остаток риска: rest')), 'остаток риска на языке отчёта');
-const r2 = m.normalize(map, probe, { ...fin, hardening: [{ ...fin.hardening[0], st: 'closed' }] }, top, 'ru',
-  { prev: { score: 7, items: [{ id: 'F1', p: 'P1', cls: 'D2', t: 'x' }, { id: 'F2', p: 'P2', cls: 'D3', t: 'y' }] } });
+const testResult = 'Тест передачи: все три заявки дошли до второго компонента.';
+const retestMeta = { prev: { score: 7, items: [{ id: 'F1', p: 'P1', cls: 'D2', t: 'x' }, { id: 'F2', p: 'P2', cls: 'D3', t: 'y' }] } };
+const proposedClose = { ...fin.hardening[0], st: 'closed', verification: 'test', ev: testResult, do: 'Передача подтверждена.' };
+const retest = h => m.normalize(map, probe, { ...fin, hardening: [h] }, top, 'ru', retestMeta, undefined, testResult);
+const r2 = retest(proposedClose);
 ok(r2.score === 10 && r2.hardening[1].id === 'F2' && r2.hardening[1].st === 'open', 'ретест: закрытая P1 снимает потолок, пропущенная находка остаётся открытой');
+ok(r2.hardening[0].verification === 'reported_test', 'результат теста отмечен как предоставленный клиентом');
+const described = retest({ ...proposedClose, st: 'open', verification: 'change' });
+ok(described.score === 7.4 && described.hardening[0].verification === 'described_change', 'описание исправления оставляет P1 открытой');
+const unconfirmed = retest({ ...proposedClose, ev: 'Тест не указан во входном документе.' });
+ok(unconfirmed.score === 7.4 && unconfirmed.hardening[0].verification === 'unconfirmed', 'неподтверждённая цитата не снимает потолок');
+ok(retest({ ...proposedClose, st: 'open', p: 'P3' }).score === 7.4, 'прежний критичный приоритет сохраняется при неподтверждённом исправлении');
+const lowerPriorityHistory = { prev: { ...retestMeta.prev, items: [{ ...retestMeta.prev.items[0], p: 'P3' }] } };
+const newlyCritical = m.normalize(map, probe, { ...fin, hardening: [{ ...fin.hardening[0], st: 'open' }] }, top, 'ru', lowerPriorityHistory);
+ok(newlyCritical.score === 7.4 && newlyCritical.hardening[0].p === 'P1', 'старый низкий приоритет не скрывает текущую P1');
+ok(retest({ ...proposedClose, cls: 'D3' }).hardening[0].st === 'open', 'другой класс с тем же ID не закрывается по чужому тесту');
+ok(retest({ ...proposedClose, t: 'Другая находка' }).hardening[0].st === 'open', 'другой заголовок с тем же ID не закрывается по чужому тесту');
 const s = m.sealState('k', { a: 1 });
 ok(m.openState('k', s).a === 1 && m.openState('k', { state: (s.state[0] === 'A' ? 'B' : 'A') + s.state.slice(1) }) === null && m.openState('x', s) === null, 'подпись состояния');
 // Секрет-Стиратель + ПДн
@@ -33,9 +48,15 @@ ok(m.scrub(supabaseFixture).found.secrets === 1, 'серверный ключ Su
 const h = { n: 0 };
 ok(m.guardPromises('Система собрана аккуратно. Утечек нет по описанию.', h) === 'Система собрана аккуратно.' && h.n === 1, 'убрано «утечек нет»');
 ok(m.guardPromises('Лимит гарантирует одно начисление.', { n: 0 }) === 'Лимит гарантирует одно начисление.', 'инженерное «гарантирует» не трогаем');
-// Возврат-Детектив, прогноз, три шага
-const r3 = m.normalize(map, probe, fin, top, 'ru', { prev: { score: 8, items: [{ id: 'F9', p: 'P2', cls: 'D2', st: 'closed', t: 'z' }] } });
-ok(r3.hardening.find(x => x.id === 'F1').ret === 1, 'находка закрытого ранее класса отмечена «вернулась»');
+// Разные находки одного класса и статус не проверенной повторно записи.
+const previous = { score: 8, items: [{ id: 'F9', p: 'P2', cls: 'D2', st: 'closed', t: 'другой компонент' }] };
+const signature = m.regSig('fixture-key', previous);
+const r3 = m.normalize(map, probe, fin, top, 'ru', { prev: m.prevOf({ ...previous, sig: signature }, ['fixture-key']) });
+ok(!r3.hardening.find(x => x.id === 'F1').ret && r3.hardening.find(x => x.id === 'F1').st === 'new', 'новая находка того же класса не считается регрессией');
+const earlier = r3.hardening.find(x => x.id === 'F9');
+ok(earlier.st === 'closed' && earlier.notReviewed && r3.prev_score === 8, 'подписанное закрытие сохраняется отдельно от результата нового прогона');
+const unsigned = m.normalize(map, probe, fin, top, 'ru', { prev: m.prevOf(previous, ['fixture-key']) });
+ok(unsigned.hardening.find(x => x.id === 'F9').st === 'open', 'неподписанное закрытие не переносится');
 ok(r3.forecast === 10 && r3.top3[0].p === 'P1', 'прогноз без потолков и три главных шага');
 // Адвокат Дьявола: снятая P1 уходит из реестра, ослабленная становится P2, потолок P1 снимается
 const finA = { ...fin, hardening: [{ ...fin.hardening[0], id: 'F1', p: 'P1' }, { ...fin.hardening[0], id: 'F2', p: 'P1' }] };
@@ -107,21 +128,26 @@ ok(await m.claimUnlock(fakeRedis, 'legacy', undefined) && !(await m.claimUnlock(
 const environment = {
   AP_CODE_SECRET: 'fixture-engine-key', KV_REST_API_URL: 'https://redis.fixture.invalid',
   KV_REST_API_TOKEN: 'fixture-redis-key', ALERT_BOT_TOKEN: 'fixture-alert-key',
-  ALERT_CHAT_ID: '42', AP_PAUSED: '0'
+  ALERT_CHAT_ID: '42', AP_PAUSED: '0', AP_TEASER: '0', ANTHROPIC_API_KEY: 'fixture-model-key'
 };
 const before = Object.fromEntries(Object.keys(environment).map(key => [key, process.env[key]]));
 const actualFetch = globalThis.fetch;
+const actualParse = Anthropic.Messages.prototype.parse;
 const commands = [], notifications = [];
+const redisValues = new Map([['ap:mig90', '1']]);
 try {
   Object.assign(process.env, environment);
   globalThis.fetch = async (url, options) => {
     const args = JSON.parse(options.body);
     if (String(url) === environment.KV_REST_API_URL) {
       commands.push(args);
-      switch (args[0]) {
+      const [command, key, value] = args;
+      switch (command) {
         case 'INCR': return Response.json({ result: 1 });
         case 'LINDEX': return Response.json({ result: null });
-        case 'GET': return Response.json({ result: args[1] === 'ap:mig90' ? '1' : null });
+        case 'GET': return Response.json({ result: redisValues.get(key) ?? null });
+        case 'SET': redisValues.set(key, value); return Response.json({ result: 'OK' });
+        case 'DEL': return Response.json({ result: Number(redisValues.delete(key)) });
         default: return Response.json({ result: 'OK' });
       }
     }
@@ -141,12 +167,45 @@ try {
   await post('check', { consent: { pd: true, terms: true, v: 'fixture' } });
   const consent = commands.find(c => c[0] === 'SET' && c[1] === 'ap:consent:42');
   ok(consent[3] === 'EX' && consent[4] === String(180 * 86400), 'срок записи согласия по HTTP 180 дней');
+  const modelCalls = [];
+  const closedFinding = { ...proposedClose, id: 'F8', cls: 'D3', t: 'Передача', p: 'P2' };
+  const finalWithEvidence = { ...fin, hardening: [fin.hardening[0], closedFinding] };
+  const axisWithEvidence = { ...top, axes: { ...top.axes, injection: { score: 9 }, plan: { score: 9 },
+    joints: { score: 9, why: 'Передача подтверждена.', findings: ['F8', 'F9', 'F999'] } } };
+  const outputs = [map, probe, finalWithEvidence, dvl, axisWithEvidence, axisWithEvidence, axisWithEvidence];
+  Anthropic.Messages.prototype.parse = async request => {
+    modelCalls.push(request);
+    return { parsed_output: outputs.shift(), usage: {} };
+  };
+  const startingRegistry = { ...previous, items: [...previous.items, { id: 'F8', p: 'P2', cls: 'D3', st: 'open', t: 'Передача' }] };
+  const selected = { ...startingRegistry, sig: m.regSig(environment.AP_CODE_SECRET, startingRegistry) };
+  const changed = { score: 2, items: [{ id: 'F7', p: 'P1', cls: 'D1', st: 'open', t: 'другой реестр' }] };
+  const system = `Обычное тестовое описание двух компонентов. ${testResult}`;
+  let sealed = await post('map', { system, prev: selected });
+  sealed = await post('probe', { system, sealed, prev: changed });
+  sealed = await post('final', { system, sealed, prev: changed });
+  ok(sealed.reviewRequired, 'движок сообщает сайту о промежуточном этапе');
+  sealed = await post('review', { system, sealed, prev: changed });
+  ok(response.code === 200 && modelCalls.length === 4, 'разбор P1 проходит до оценщиков');
+  const report = await post('verify', { system, sealed, prev: changed });
+  const finalBlocks = modelCalls[2]?.messages[0].content || [];
+  const registryBlock = finalBlocks.find(block => block.text?.startsWith('<previous_registry_'));
+  ok(response.code === 200 && modelCalls.length === 7 && registryBlock?.text.includes('F9') && !registryBlock.text.includes('F7') &&
+    report.prev_score === 8 && report.hardening.some(h => h.id === 'F9' && h.st === 'closed' && h.notReviewed) &&
+    !report.hardening.some(h => h.id === 'F7'), 'через HTTP отчёт и промпт используют реестр, выбранный на первом этапе');
+  const scoringBlock = modelCalls[4].messages[0].content.find(block => block.text.startsWith('<scoring_registry_'));
+  const scored = JSON.parse(scoringBlock.text.split('\n')[1]).findings;
+  ok(scored.some(h => h.id === 'F8' && h.st === 'closed' && h.result === testResult) &&
+    scored.some(h => h.id === 'F1' && h.p === 'P2' && h.review === 'down') &&
+    report.axes[4].key === 'joints' && report.axes[4].findings.join(',') === 'F8' && report.score === 9.5,
+    'оценщики получают подтверждение и итог разбора P1, а отчёт отбрасывает непроверенные и вымышленные ссылки');
   process.env.AP_PAUSED = '1';
   const callsBeforePause = commands.length;
   const paused = await post('verify');
   ok(response.code === 503 && paused.error === 'engine_unavailable' && commands.length === callsBeforePause,
     'статический стоп-кран блокирует опасное действие до подключений');
 } finally {
+  Anthropic.Messages.prototype.parse = actualParse;
   globalThis.fetch = actualFetch;
   for (const [key, value] of Object.entries(before)) {
     if (value === undefined) delete process.env[key];
