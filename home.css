@@ -21,6 +21,7 @@
 .top #newBtn{text-decoration:none}
 html body .hm-acts .btn.ghost,html body .hm-acts .btn.ghost:hover{background:#fff!important;border:1px solid #8d8d8e!important}
 .hm-next a{display:block;width:fit-content;margin-top:4px;color:#414143;text-decoration:underline;text-underline-offset:3px}
+.hm-next-links{display:flex;flex-wrap:wrap;column-gap:16px}
 .hm .hm-next{margin:0 0 14px}
 .hm-price{font-size:16px;color:#414143}
 .hm-price b{font-family:'Oswald','Arial Narrow',Arial,sans-serif!important;font-weight:600!important;font-size:20px!important;letter-spacing:.02em}

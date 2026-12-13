@@ -1,11 +1,12 @@
 (function(){
 var RU={
 hm_std:"Классы проверок сопоставлены с OWASP Top 10 for Agentic Applications 2026.<br>В отчёте есть сверка с четырьмя статьями EU AI Act.",
-hm_lead:"Для команд, которые собирают системы AI-агентов. По описанию проекта вы получите карту связей, балл и план исправлений.<br>Доступ к работающей системе и ключи не нужны.",
+hm_lead:"Для команд, которые собирают системы AI-агентов. По описанию проекта вы получите карту связей, балл и план исправлений.<br>Ключи и доступ к рабочей системе остаются у вас.",
 hm_facts:"<span>75 классов уязвимостей</span><i>·</i><span>13 типов багов в промптах</span><i>·</i><span>6 проверок каждого агента</span><i>·</i><span>16 системных проверок</span>",
 hm_sample:"Смотреть образец отчёта",
 hm_journey:"Соберите описание по промпту → получите код в Telegram → загрузите файл.",
 hm_have_code:"У меня уже есть код",
+hm_privacy_link:"Как обрабатываются данные",
 hm_price:"<a class=\"hm-buy\" data-buy href=\"paket.html#start\">Пройти полный аудит</a>",
 hm_upd:"AgentProof обновляет базу проверок каждую неделю, учитывая новые утечки данных, взломы и обнаруженные уязвимости. Свежие инциденты становятся частью методологии аудита.",hm_upd_more:"Свежие случаи, которые уже входят в проверку",
 hm_rep_h:"Каким будет ваш отчёт",
@@ -77,11 +78,12 @@ v:["Сканер дешевле и тоже быстрый.<br>Обычно он
 };
 var EN={
 hm_std:"Check classes are mapped to the OWASP Top 10 for Agentic Applications 2026.<br>The report includes a check against four EU AI Act articles.",
-hm_lead:"For teams building AI agent systems. Share a project description to get a map of agent connections, a score and a plan for fixes.<br>No keys or production access needed.",
+hm_lead:"For teams building AI agent systems. Share a project description to get a map of agent connections, a score and a plan for fixes.<br>You keep your keys and control access to your live system.",
 hm_facts:"<span>75 vulnerability classes</span><i>·</i><span>13 prompt bug types</span><i>·</i><span>6 checks per agent</span><i>·</i><span>16 system checks</span>",
 hm_sample:"View a sample report",
 hm_journey:"Prepare a description with the prompt → get a code on Telegram → upload the file.",
 hm_have_code:"I already have a code",
+hm_privacy_link:"How we handle your data",
 hm_price:"<a class=\"hm-buy\" data-buy href=\"paket.html?lang=en#start\">Take the full audit</a>",
 hm_upd:"AgentProof updates its check base every week, taking into account new data leaks, breaches and discovered vulnerabilities. Fresh incidents become part of the audit methodology.",hm_upd_more:"Recent cases already included in the check",
 hm_rep_h:"What your report looks like",
@@ -166,6 +168,7 @@ function paint(){
   document.querySelectorAll('a[data-prep]').forEach(function(a){a.href='paket.html'+langQuery});
   q('a[data-i18n="hm_order"]').href='paket.html'+langQuery+'#start';
   q('a[data-i18n="hm_have_code"]').href='index.html'+langQuery+'#new';
+  q('a[data-i18n="hm_privacy_link"]').href='paket.html'+langQuery+'#data';
   var fd=q('#hmFd');if(fd)fd.innerHTML=D.fd.split('~').map(function(x,i){var p=x.split('|');return '<div><span class="hm-n">'+(i+1)+'</span><b>'+p[0]+'</b><p>'+p[1]+'</p></div>'}).join('');var fq=q('#hmFq');if(fq)fq.innerHTML=D.fq.split('~').map(function(x){var p=x.split('|');return '<details><summary>'+p[0]+'</summary><p>'+p[1]+'</p></details>'}).join('');
   var ud=q('#hmUpd');if(ud&&!ud.dataset.on){ud.dataset.on=1;ud.addEventListener('toggle',function(){if(ud.open&&typeof renderUpdates==='function')renderUpdates()})}
   q('#hmBars').innerHTML=[6.0,6.7,7.7,7.9,8.0,8.3,8.4,8.7].map(function(v){return '<div style="height:'+(v*10)+'%"><em>'+v.toFixed(1)+'</em></div>'}).join('');

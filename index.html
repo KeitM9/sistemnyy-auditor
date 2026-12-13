@@ -490,12 +490,12 @@
 
           <div class="hm-hero">
             <div class="hm-hero-l">
-              <p class="hm-lead" data-i18n-html="hm_lead">Для команд, которые собирают системы AI-агентов. По описанию проекта вы получите карту связей, балл и план исправлений.<br>Доступ к работающей системе и ключи не нужны.</p>
+              <p class="hm-lead" data-i18n-html="hm_lead">Для команд, которые собирают системы AI-агентов. По описанию проекта вы получите карту связей, балл и план исправлений.<br>Ключи и доступ к рабочей системе остаются у вас.</p>
               <div class="hm-acts">
                 <a class="btn pri" href="paket.html" data-prep><span data-i18n="btn_check">Начать бесплатную проверку</span> <span class="arw"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
                 <button class="btn ghost" data-go="reports" data-i18n="hm_sample">Смотреть образец отчёта</button>
               </div>
-              <p class="hm-next"><span data-i18n="hm_journey">Соберите описание по промпту → получите код в Telegram → загрузите файл.</span><a href="index.html#new" data-i18n="hm_have_code">У меня уже есть код</a></p>
+              <p class="hm-next"><span data-i18n="hm_journey">Соберите описание по промпту → получите код в Telegram → загрузите файл.</span><span class="hm-next-links"><a href="index.html#new" data-i18n="hm_have_code">У меня уже есть код</a><a href="paket.html#data" data-i18n="hm_privacy_link">Как обрабатываются данные</a></span></p>
               <div class="hm-facts" data-i18n-html="hm_facts"><span>75 классов уязвимостей</span><i>·</i><span>13 типов багов в промптах</span><i>·</i><span>6 проверок каждого агента</span><i>·</i><span>16 системных проверок</span></div>
               <p class="hm-std" data-i18n-html="hm_std">Классы проверок сопоставлены с OWASP Top 10 for Agentic Applications 2026.<br>В отчёте есть сверка с четырьмя статьями EU AI Act.</p>
             </div>
@@ -623,6 +623,7 @@
           <div id="consentBox" class="csbox">
             <h2 class="csh" data-i18n="cs_h"></h2>
             <p class="cssub" data-i18n="cs_sub"></p>
+            <p class="gatemsg" data-i18n-html="audit_data_link"></p>
             <label class="csrow"><input type="checkbox" id="csPriv"><span><b data-i18n="cs_priv"></b><small data-i18n="cs_req"></small></span><a class="csi" id="csPrivLink" href="https://legal.arsysai.com/privacy.html" target="_blank" rel="noopener" aria-label="i">i</a></label>
             <label class="csrow"><input type="checkbox" id="csPd"><span><b data-i18n="cs_pd"></b><small data-i18n="cs_req"></small></span><a class="csi" id="csPdLink" href="https://legal.arsysai.com/consent-agentproof.html" target="_blank" rel="noopener" aria-label="i">i</a></label>
             <label class="csrow"><input type="checkbox" id="csTerms"><span><b data-i18n="cs_terms"></b><small data-i18n="cs_req"></small></span><a class="csi" href="terms.html" target="_blank" rel="noopener" aria-label="i">i</a></label>
@@ -636,6 +637,7 @@
           </div>
           <div id="formwrap" style="display:none">
           <div class="codeok" id="codeOk"></div>
+          <p class="gatemsg" data-i18n-html="upload_privacy"></p>
           <div class="drop" id="drop">
             <div class="t1" data-i18n="drop_t1"></div>
             <div class="t2" data-i18n="drop_t2"></div>
@@ -754,13 +756,15 @@ const I18N={
   rep_talk:"Исправить через <span class='pl-name'>Architect Systems AI</span>",rep_talk_hint:"Искать разработчика не нужно. Приложите файл отчёта к заявке.",
   empty_reports:"Здесь появятся ваши проверки. Они хранятся только на этом устройстве.",
   gate_label:"Личный код доступа",gate_btn:"Войти",
+  audit_data_link:"<a href='paket.html?lang=ru#data' target='_blank' rel='noopener'>Как обрабатываются данные</a>",
+  upload_privacy:"Перед загрузкой замените значения API-ключей и других секретов на [СЕКРЕТ], а персональные данные на [ПДн]. <a href='paket.html?lang=ru#data' target='_blank' rel='noopener'>Как обрабатываются данные</a>",
   gate_help:"Код выдаёт бот <a href=\"https://t.me/arsysai_bot\" target=\"_blank\" rel=\"noopener\">@arsysai_bot</a>. Кнопки для кода внизу страницы <a href=\"paket.html#start\">«Подготовка»</a>. Код действует 48 часов и даёт одну проверку.",
   code_ok:"Код принят · действует до {d}. Одна проверка: загрузите документ, собранный по анкете.",
   code_bad:"Проверьте, что код скопирован целиком, вместе с ap- в начале.",
   code_expired:"Срок кода закончился. Напишите в @arsysai_bot: выдадим новый.",
   code_used:"Этот код уже дал свою проверку. Отчёт: в разделе «Отчёты» на устройстве, где она проходила.",
   code_off:"Проверка сейчас недоступна. Напишите в @arsysai_bot: разберёмся.",
-  consent_txt:"Я заменила пароли и ключи на [СЕКРЕТ] и принимаю <a href=\"terms.html\" target=\"_blank\" rel=\"noopener\">условия аудита</a>. Документ уходит на проверку в модель Claude (Anthropic, США) через API. На серверах AgentProof описание не сохраняется. В обезличенную статистику попадают только балл, число агентов и коды классов находок.",
+  consent_txt:"Я заменила значения секретов на [СЕКРЕТ], персональные данные на [ПДн] и принимаю <a href=\"terms.html?lang=ru\" target=\"_blank\" rel=\"noopener\">условия аудита</a>. Описание отправляется в Claude (Anthropic) через API для проверки.",
   consent_need:"Отметьте согласие и запускайте проверку.",
   err_running:"Проверка по этому коду уже идёт. Дождитесь отчёта на той вкладке, где запустили.",
   
@@ -835,13 +839,15 @@ const I18N={
   rep_talk:"Fix it with <span class='pl-name'>Architect Systems AI</span>",rep_talk_hint:"No need to hunt for a developer. Attach the report file to your request.",
   empty_reports:"Your checks will appear here. They are stored only on this device.",
   gate_label:"Personal access code",gate_btn:"Enter",
+  audit_data_link:"<a href='paket.html?lang=en#data' target='_blank' rel='noopener'>How we handle your data</a>",
+  upload_privacy:"Before uploading, replace API keys and other secret values with [SECRET], and personal data with [PII]. <a href='paket.html?lang=en#data' target='_blank' rel='noopener'>How we handle your data</a>",
   gate_help:"Codes come from the <a href=\"https://t.me/arsysai_bot\" target=\"_blank\" rel=\"noopener\">@arsysai_bot</a> bot. The buttons for a code are at the bottom of the <a href=\"paket.html?lang=en#start\">Preparation</a> page. A code works for 48 hours and gives one check.",
   code_ok:"Code accepted · valid until {d}. One check: upload the document you prepared with the questionnaire.",
   code_bad:"Make sure the whole code is copied, including ap- at the start.",
   code_expired:"This code has expired. Message @arsysai_bot and we will issue a new one.",
   code_used:"This code has already given its check. The report is under “Reports” on the device where it ran.",
   code_off:"Checks are unavailable right now. Message @arsysai_bot and we will sort it out.",
-  consent_txt:"I replaced passwords and keys with [SECRET] and accept the <a href=\"terms.html\" target=\"_blank\" rel=\"noopener\">audit terms</a>. The document goes to the Claude model (Anthropic, USA) through the API. The description is not saved on AgentProof servers. Only the score, the number of agents and finding class codes go into anonymised statistics.",
+  consent_txt:"I replaced secret values with [SECRET] and personal data with [PII], and accept the <a href=\"terms.html?lang=en\" target=\"_blank\" rel=\"noopener\">audit terms</a>. The description is sent to Claude (Anthropic) through the API for the audit.",
   consent_need:"Tick the consent box to start the check.",
   err_running:"A check with this code is already running. Wait for the report in the tab where you started it.",
   
@@ -1483,8 +1489,8 @@ window.show=function(v){var rep=document.getElementById('report'),home=document.
 <style>body:not([data-cur=overview]) .top2{display:none!important}</style>
 <script>(function(){var o=window.show;function m(v){document.body.dataset.cur=v}m(typeof curView!=="undefined"?curView:"overview");var h=location.hash.slice(1);if(["new","reports","lab"].indexOf(h)>-1)setTimeout(function(){show(h)},0);if(typeof o==="function")window.show=show=function(v){var r=o.apply(this,arguments);m(v);return r};})();</script>
 <link rel="stylesheet" href="ap.css?v=37">
-<link rel="stylesheet" href="home.css?v=37">
-<script src="home.js?v=39"></script>
+<link rel="stylesheet" href="home.css?v=38">
+<script src="home.js?v=40"></script>
 <script src="ap-ui.js?v=37"></script>
 </body>
 </html>
