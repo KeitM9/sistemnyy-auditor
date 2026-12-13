@@ -18,6 +18,10 @@
 .hm-facts i{font-style:normal;color:#676769;margin:0 7px}
 .hm-facts span{white-space:nowrap}
 .hm-acts{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 12px}
+.top #newBtn{text-decoration:none}
+html body .hm-acts .btn.ghost,html body .hm-acts .btn.ghost:hover{background:#fff!important;border:1px solid #8d8d8e!important}
+.hm-next a{display:block;width:fit-content;margin-top:4px;color:#414143;text-decoration:underline;text-underline-offset:3px}
+.hm .hm-next{margin:0 0 14px}
 .hm-price{font-size:16px;color:#414143}
 .hm-price b{font-family:'Oswald','Arial Narrow',Arial,sans-serif!important;font-weight:600!important;font-size:20px!important;letter-spacing:.02em}
 .hm-price i{font-style:normal;color:#676769;margin:0 8px}
@@ -44,6 +48,11 @@
 
 /* 4. кейс */
 .hm-case{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:36px;align-items:end}
+.hm-case-proof{grid-column:1/-1;background:#F7F6F6;border-left:3px solid #B4FAB2;padding:16px 20px}
+.hm-case-proof h3{margin:0 0 8px}
+.hm-case-proof dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.hm-case-proof dt{font-weight:700}
+.hm-case-proof dd{margin:4px 0 0}
 .hm-bars{display:flex;align-items:flex-end;gap:6px;height:150px;border-bottom:1px solid #414143;margin:24px 0 8px}
 .hm-bars div{flex:1;background:#F7F6F6;border-radius:3px 3px 0 0;position:relative}
 .hm-bars div:last-child{background:#B4FAB2}
@@ -91,17 +100,21 @@
 }
 @media(max-width:640px){
   .hm-sec{padding-top:26px;margin-top:26px}
-  .hm-hero{grid-template-columns:minmax(0,1fr) 120px;column-gap:12px;padding-top:14px}
-  .hm-hero-r{min-height:150px}
+  .hm-hero{grid-template-columns:minmax(0,1fr);row-gap:12px;padding-top:14px}
+  .hm-hero-r{min-height:0;aspect-ratio:1;width:120px;justify-self:center}
   .hm-lead{font-size:16px!important}
   .hm-facts{font-size:12.5px!important;padding:8px 10px}
   .hm-acts .btn{flex:1 1 100%;justify-content:space-between}
   .hm-acts .btn.ghost{justify-content:center}
   .hm-rep{grid-template-columns:1fr}
   .hm-two,.hm-three,.hm-steps{grid-template-columns:1fr}
+  .hm-case-proof dl{grid-template-columns:1fr;gap:10px}
   .hm-big{font-size:52px!important}
   .hm-num{font-size:38px!important}
   .hm-end .btn{width:100%;justify-content:space-between}
+}
+@media(max-width:420px){
+  html body .top #newBtn{max-width:118px!important;height:32px!important;white-space:normal!important;text-align:center}
 }
 
 /* правки для телефона и переноса */
@@ -109,12 +122,6 @@
 .hm-price b{white-space:nowrap}
 .hm-price span{white-space:nowrap}
 @media(max-width:640px){
-  .hm-hero{grid-template-columns:minmax(0,1fr) 120px;row-gap:0}
-  .hm-hero-l{display:contents}
-  .hm-lead{grid-column:1;grid-row:1}
-  .hm-hero-r{grid-column:2;grid-row:1}
-  .hm-facts,.hm-acts,.hm-price{grid-column:1 / -1}
-  .hm-facts{margin-top:12px}
   .hm-facts i{margin:0 5px}
 }
 .hm-price{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:0;row-gap:2px}

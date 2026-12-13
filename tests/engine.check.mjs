@@ -198,7 +198,7 @@ try {
   };
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const code = `ap-16-${exp.toString(36)}-${m.sign(environment.AP_CODE_SECRET, 42, exp)}`;
-  const response = { setHeader() {}, status(n) { this.code = n; return this; }, json(data) { return data; } };
+  const response = { setHeader() {}, status(n) { this.code = n; return this; }, json(data) { return data; }, end() {} };
   const post = (action, body = {}) => m.default({ method: 'POST', headers: { origin: 'https://agentproof.arsysai.com' },
     body: { action, code, ...body } }, response);
   const flagged = await post('flag', { flag: { cls: 'D2', t: 'Название', why: 'Контакт test@example.invalid' } });
@@ -221,6 +221,19 @@ try {
     !redisValues.has('ap:paid:42'), 'проверка наличия оставляет отчёт и право открытия клиенту');
   const unlocked = await post('unlock', { token: previewToken, browser: browser1 });
   ok(response.code === 200 && unlocked.score === 6.4, 'клиент открывает отчёт после серверной сверки');
+  const funnelEvents = ['prep_click', 'prep_view', 'free_code_click'];
+  const beforeFunnel = commands.length;
+  for (const event of funnelEvents) {
+    await post('hit', { ev: event });
+    ok(response.code === 204, 'событие воронки не возвращает содержимое');
+  }
+  await post('hit', { ev: 'unknown-funnel-event' });
+  const funnelWrites = commands.slice(beforeFunnel).filter(([, key]) => key.startsWith('ap:hits:'));
+  ok(funnelWrites.length === funnelEvents.length * 2 && funnelEvents.every(event => {
+    const writes = funnelWrites.filter(([, key]) => key.endsWith(`:${event}`));
+    return writes.length === 2 && writes[0][0] === 'INCR' && writes[0].length === 2 &&
+      writes[1][0] === 'EXPIRE' && writes[1][1] === writes[0][1] && writes[1][2] === String(90 * 86400);
+  }), 'воронка хранит только разрешённые дневные счётчики с общим сроком хранения');
   let rejectedAttempts = 0;
   Anthropic.Messages.prototype.parse = async () => {
     rejectedAttempts++;

@@ -1,14 +1,16 @@
 (function(){
 var RU={
 hm_std:"Классы проверок сопоставлены с OWASP Top 10 for Agentic Applications 2026.<br>В отчёте есть сверка с четырьмя статьями EU AI Act.",
-hm_lead:"Независимый аудит архитектуры мультиагентных систем по описанию.<br>Доступ к работающей системе не нужен.<br>Мы проверяем систему целиком: агентов, связи между ними, права и цепочки.<br>Вы получаете карту системы, балл и план укрепления.",
+hm_lead:"Для команд, которые собирают системы AI-агентов. По описанию проекта вы получите карту связей, балл и план исправлений.<br>Доступ к работающей системе и ключи не нужны.",
 hm_facts:"<span>75 классов уязвимостей</span><i>·</i><span>13 типов багов в промптах</span><i>·</i><span>6 проверок каждого агента</span><i>·</i><span>16 системных проверок</span>",
-hm_sample:"Образец отчёта",
+hm_sample:"Смотреть образец отчёта",
+hm_journey:"Соберите описание по промпту → получите код в Telegram → загрузите файл.",
+hm_have_code:"У меня уже есть код",
 hm_price:"<a class=\"hm-buy\" data-buy href=\"paket.html#start\">Пройти полный аудит</a>",
 hm_upd:"AgentProof обновляет базу проверок каждую неделю, учитывая новые утечки данных, взломы и обнаруженные уязвимости. Свежие инциденты становятся частью методологии аудита.",hm_upd_more:"Свежие случаи, которые уже входят в проверку",
 hm_rep_h:"Каким будет ваш отчёт",
 hm_rep_sub:"Образец: учебный интернет-магазин с агентом поддержки и автодеплоем.<br>Все ключи и данные вымышленные.",
-hm_rep_score:"Балл по единой рубрике",hm_rep_v:"С оговорками",hm_rep_f:"8.0 после плана",
+hm_rep_score:"Балл по единой рубрике",hm_rep_v:"С оговорками",
 hm_rep_crit:"3 критичные находки из 25",
 hm_c1:"Файл сборки без проверки получает три постоянных ключа",
 hm_c2:"Аккаунты GitHub и хостинга защищены паролем и кодом из SMS",
@@ -18,8 +20,15 @@ hm_weak:"Контур публикации.<br>Любой из четырёх у
 hm_rep_btn:"Открыть образец целиком",
 hm_rep_note:"У каждой находки: основание из описания, реальный случай, что сделать и как проверить.",
 hm_case_h:"Реальный кейс",
-hm_case_p:"Система продаж Architect Systems AI: 4 бота, 2 AI-агента, платежи и доступ к ключам.<br>AgentProof нашёл 77 уязвимостей.<br>Каждую важную находку закрывали барьером в коде и проверяли заново по тому же реестру.<br>За 8 проверок балл вырос с 6.0 до 8.7.",
+hm_case_p:"Система продаж Architect Systems AI: 4 бота, 2 AI-агента, платежи и доступ к ключам.<br>AgentProof нашёл 77 уязвимостей.<br>За 8 проверок балл вырос с 6.0 до 8.7.",
 hm_case_cap:"Балл после каждой из 8 проверок",
+hm_proof_h:"Отдельная проверка AgentProof · 6 декабря 2026 · F21",
+hm_proof_find:"Находка",
+hm_proof_find_p:"При повторной проверке прежняя находка могла выпасть из отчёта.",
+hm_proof_fix:"Исправление",
+hm_proof_fix_p:"Движок сохраняет выбранный реестр и возвращает все прежние ID. Пропущенные позиции отмечаются как непроверенные.",
+hm_proof_test:"Проверка",
+hm_proof_test_p:"В локальном HTTP-тесте попытка сменить реестр после первого шага не изменила его, а пропущенная находка вернулась. В рабочем отчёте от 6 декабря F21 отмечена как закрытая.",
 hm_cmp_h:"AgentProof и другие способы проверки",
 hm_cmp_sub:"Сравнение по открытым данным рынка.<br>AgentProof проверяет систему целиком по описанию: быстро, без ключей и по фиксированной цене.",
 hm_cmp_src:"Цены и сроки: открытые страницы продавцов и обзоры рынка, ноябрь 2026. Разовые ориентиры, у каждого продавца свои условия.",
@@ -27,7 +36,7 @@ hm_inc_h:"Что входит",
 hm_free_l:"Первая проверка",hm_full_l:"Полный аудит",
 hm_free:"Балл системы и вердикт|Слабое звено и сильное место|Все находки заголовками|Главная находка полностью",
 hm_full:"Находим то, что обычно пропускают: стыки агентов, утечки ключей, инъекции из текста клиента, отсутствие лимитов|Цепочки атак с основанием: как именно можно сломать систему, каждое звено опирается на ваше описание|План укрепления: что чинить первым и как проверить, что дыра закрыта|PDF и задачи разработчику: готовый список, который можно сразу отдавать в работу|Повторный аудит: новый балл и подтверждение, что система стала крепче",
-hm_order:"Купить полный аудит",
+hm_order:"Узнать условия полного аудита",
 hm_order_note:"Разовая оплата через Tribute.<br>Tribute может взимать сервисный сбор.",
 hm_fix_h:"После аудита: агент-исправитель",
 hm_fix_p:"Отдельная услуга для тех, кто хочет закрыть находки без поиска разработчика.<br>Цена зависит от сложности и обсуждается лично с Architect Systems AI.",
@@ -37,8 +46,8 @@ hm_fix_note:"Повторные прогоны аудита входят в ст
 fd_h:"Что содержит каждая находка",fd_sub:"Технический директор видит не список рисков, а разбор, который можно проверить.",fd:"Класс сбоя|Какая из 75 проверок сработала~Основание|Цитата из вашего описания~Серьёзность|Критично, важно или укрепление~Последствия|Что может случиться и во что это обойдётся~Цепочка атаки|Шаги от входа до денег или ключей, вывод по описанию~Что сделать и как|Конкретный шаг и где его сделать~Как проверить|Тест, который подтверждает исправление",fq_h:"Вопросы и ответы",fq:"Что это|Независимый аудит архитектуры мультиагентной системы по её описанию. Движок строит карту, проходит 75 классов сбоев и считает балл по единой рубрике.~Чем это не является|Это не пентест и не атака на работающую систему. Для проверки живой системы нужен другой формат.~Что прислать|Описание системы, собранное промптом со страницы «Подготовка»: промпты, связи, права и настройки без значений ключей.~Сколько ждать|Отчёт готов в течение 30 минут после загрузки описания.<br>За это время движок строит карту, проверяет каждого агента и всю систему, затем отдельно перепроверяет каждую критичную находку.<br>Код доступа после оплаты приходит в Telegram в течение 30 минут.~Оплата и данные|Перед оплатой нужно принять условия аудита.<br>Оплата разово через Tribute.<br>На серверах AgentProof описание не сохраняется, текст уходит в модель Claude (Anthropic) через API.~Забыли убрать ключи|Сайт вырезает ключи известных форматов, email, телефоны и номера карт до того, как текст уйдёт модели.<br>Описание на серверах AgentProof не сохраняется.<br>Если настоящий ключ всё же попал в файл, смените его: так безопаснее в любом случае.~Не тот файл|Если загрузили не тот файл, напишите в <a href='https://t.me/supprmaster_bot' target='_blank' rel='noopener'>поддержку</a> в течение 48 часов после отчёта.<br>Architect Systems AI выдаст новый код.~Повторный аудит|Когда разработчик закончит исправления, напишите в <a href='https://t.me/supprmaster_bot' target='_blank' rel='noopener'>поддержку</a>.<br>Architect Systems AI выдаст код на повторный аудит.<br>48 часов считаются с момента выдачи кода, поэтому исправлять можно в своём темпе.~Поддержка|Вопросы по аудиту, оплате, возвратам и кодам: <a href='https://t.me/supprmaster_bot' target='_blank' rel='noopener'>@supprmaster_bot</a> в Telegram.<br>Коды доступа выдаёт @arsysai_bot.",
 hm_how_h:"Как проходит аудит",
 hm_how1:"Заявка и код",hm_how1p:"Вы пишете в Telegram.<br>Architect Systems AI выдаёт личный код доступа.",
-hm_how0:"Подготовка проекта",hm_how0p:"Промпт со страницы «Подготовка» собирает описание системы из папки проекта.<br>Ключи и доступы заменяются на [СЕКРЕТ], личные данные на [ПДн].<br>Ваши данные не уходят наружу.",
-hm_how2:"Загрузка описания",hm_how2p:"Вы загружаете готовый файл без ключей.<br>Сайт ещё раз вырезает ключи и контакты до проверки.",
+hm_how0:"Подготовка проекта",hm_how0p:"Ваш агент собирает описание проекта по промпту со страницы «Подготовка».<br>Перед загрузкой замените секреты на [СЕКРЕТ], личные данные на [ПДн].",
+hm_how2:"Загрузка описания",hm_how2p:"Загрузите подготовленный файл. AgentProof маскирует ключи известных форматов и контакты.<br>Описание отправляется в Claude (Anthropic, США) через API и не сохраняется на серверах AgentProof.",
 hm_how3:"Отчёт",hm_how3p:"Движок строит карту и проходит 75 классов сбоев.<br>Отчёт готов в течение 30 минут.",
 hm_end_h:"Проверьте систему до запуска",
 lab_i1h:"Что это",lab_i1:"75 классов сбоев AI-агентов.<br>У каждого признаки, барьер и реальные случаи.",
@@ -68,14 +77,16 @@ v:["Сканер дешевле и тоже быстрый.<br>Обычно он
 };
 var EN={
 hm_std:"Check classes are mapped to the OWASP Top 10 for Agentic Applications 2026.<br>The report includes a check against four EU AI Act articles.",
-hm_lead:"Independent architecture audit of multi-agent AI systems, based on your description.<br>No production access needed.<br>We check the system as a whole: agents, the links between them, permissions and chains.<br>You get a system map, a score and a hardening plan.",
+hm_lead:"For teams building AI agent systems. Share a project description to get a map of agent connections, a score and a plan for fixes.<br>No keys or production access needed.",
 hm_facts:"<span>75 vulnerability classes</span><i>·</i><span>13 prompt bug types</span><i>·</i><span>6 checks per agent</span><i>·</i><span>16 system checks</span>",
-hm_sample:"Sample report",
+hm_sample:"View a sample report",
+hm_journey:"Prepare a description with the prompt → get a code on Telegram → upload the file.",
+hm_have_code:"I already have a code",
 hm_price:"<a class=\"hm-buy\" data-buy href=\"paket.html?lang=en#start\">Take the full audit</a>",
 hm_upd:"AgentProof updates its check base every week, taking into account new data leaks, breaches and discovered vulnerabilities. Fresh incidents become part of the audit methodology.",hm_upd_more:"Recent cases already included in the check",
 hm_rep_h:"What your report looks like",
 hm_rep_sub:"Sample: a training online store with a support agent and auto-deploy.<br>All keys and data are made up.",
-hm_rep_score:"Score on one rubric",hm_rep_v:"With caveats",hm_rep_f:"8.0 after the plan",
+hm_rep_score:"Score on one rubric",hm_rep_v:"With caveats",
 hm_rep_crit:"3 critical findings out of 25",
 hm_c1:"A build file without review gets three permanent keys",
 hm_c2:"GitHub and hosting accounts are protected by a password and an SMS code",
@@ -85,8 +96,15 @@ hm_weak:"The publishing pipeline.<br>Any of the four members adds a workflow tha
 hm_rep_btn:"Open the full sample",
 hm_rep_note:"Every finding comes with a quote from the description, a real incident, what to do and how to verify.",
 hm_case_h:"Real case",
-hm_case_p:"The Architect Systems AI sales system: 4 bots, 2 AI agents, payments and access to keys.<br>AgentProof found 77 vulnerabilities.<br>Each important finding was closed with a barrier in code and re-checked against the same registry.<br>Over 8 checks the score went from 6.0 to 8.7.",
+hm_case_p:"The Architect Systems AI sales system: 4 bots, 2 AI agents, payments and access to keys.<br>AgentProof found 77 vulnerabilities.<br>Over 8 checks the score went from 6.0 to 8.7.",
 hm_case_cap:"Score after each of the 8 checks",
+hm_proof_h:"Separate audit of AgentProof · December 6, 2026 · F21",
+hm_proof_find:"Finding",
+hm_proof_find_p:"An earlier finding could disappear from a follow-up report.",
+hm_proof_fix:"Fix",
+hm_proof_fix_p:"The engine keeps the selected registry and returns every previous finding ID. It marks missing entries as unreviewed.",
+hm_proof_test:"Verification",
+hm_proof_test_p:"In a local HTTP test, changing the registry after the first step had no effect and the missing finding returned. The December 6 live report marks F21 as closed.",
 hm_cmp_h:"AgentProof and other ways to check",
 hm_cmp_sub:"Comparison based on open market data.<br>AgentProof checks the whole system from its description: fast, without keys, at a fixed price.",
 hm_cmp_src:"Prices and timing: public seller pages and market reviews, November 2026. Indicative only, every seller has its own terms.",
@@ -94,7 +112,7 @@ hm_inc_h:"What is included",
 hm_free_l:"First check",hm_full_l:"Full audit",
 hm_free:"System score and verdict|Weak link and strong point|Every finding as a headline|The main finding in full",
 hm_full:"We find what is usually missed: agent handoffs, key leaks, injections from customer text, missing limits|Attack chains with basis: exactly how the system can be broken, every link rests on your description|Hardening plan: what to fix first and how to verify the hole is closed|PDF and developer tasks: a ready list you can hand over right away|Follow-up audit: a new score and confirmation that the system got stronger",
-hm_order:"Buy the full audit",
+hm_order:"See full audit purchase options",
 hm_order_note:"One-time payment via Tribute.<br>Tribute may charge a service fee.",
 hm_fix_h:"After the audit: fixer agent",
 hm_fix_p:"A separate service for closing findings without hiring a developer.<br>The price depends on complexity and is discussed with Architect Systems AI in person.",
@@ -104,8 +122,8 @@ hm_fix_note:"Repeat audit runs are included in the fixer agent price.",
 fd_h:"What every finding contains",fd_sub:"A CTO sees a breakdown that can be checked, not a list of risks.",fd:"Failure class|Which of the 75 checks fired~Basis|A quote from your description~Severity|Critical, important or hardening~Impact|What can happen and what it could cost~Attack chain|Steps from entry to money or keys, inferred from the description~Fix|A concrete step and where to make it~Verification|A test that confirms the fix",fq_h:"Questions and answers",fq:"What it is|An independent architecture audit of a multi-agent system based on its description. The engine builds a map, runs 75 failure classes and calculates a score on one rubric.~What it is not|This is not live red teaming or penetration testing of a running system. Testing a live system needs a different format.~What to send|A system description built with the prompt on the Preparation page: prompts, links, permissions and settings without key values.~How long it takes|The report is ready within 30 minutes after you upload the description.<br>In that time the engine builds the map, checks every agent and the whole system, then rechecks every critical finding separately.<br>After payment, the access code arrives on Telegram within 30 minutes.~Payment and data|You accept the audit terms before payment.<br>One-time payment via Tribute.<br>The description is not saved on AgentProof servers, the text goes to the Claude model (Anthropic) through the API.~Forgot to remove keys|The site removes keys of known formats, emails, phone and card numbers before the text reaches the model.<br>The description is not saved on AgentProof servers.<br>If a real key still got into the file, replace it: it is safer in any case.~Wrong file|If you uploaded the wrong file, message <a href='https://t.me/supprmaster_bot' target='_blank' rel='noopener'>support</a> within 48 hours after the report.<br>Architect Systems AI will issue a new code.~Follow-up audit|When your developer finishes the fixes, message <a href='https://t.me/supprmaster_bot' target='_blank' rel='noopener'>support</a>.<br>Architect Systems AI will issue a code for the follow-up audit.<br>The 48 hours start when the code is issued, so fixes can take as long as they need.~Support|Questions about the audit, payment, refunds and codes: <a href='https://t.me/supprmaster_bot' target='_blank' rel='noopener'>@supprmaster_bot</a> on Telegram.<br>Access codes are issued by @arsysai_bot.",
 hm_how_h:"How the audit goes",
 hm_how1:"Request and code",hm_how1p:"You write on Telegram.<br>Architect Systems AI issues a personal access code.",
-hm_how0:"Project preparation",hm_how0p:"The prompt on the Preparation page builds the system description from your project folder.<br>Keys and access are replaced with [SECRET], personal data with [PII].<br>Your data does not leave.",
-hm_how2:"Upload the description",hm_how2p:"You upload the ready file without keys.<br>The site removes keys and contacts once more before the check.",
+hm_how0:"Project preparation",hm_how0p:"Use the prompt on the Preparation page to have your agent assemble the project description.<br>Before uploading, replace secrets with [SECRET] and personal data with [PII].",
+hm_how2:"Upload the description",hm_how2p:"Upload the prepared file. AgentProof masks keys in known formats and contact details.<br>The description goes to Claude (Anthropic, United States) through the API and is not stored on AgentProof servers.",
 hm_how3:"Report",hm_how3p:"The engine builds a map and runs 75 failure classes.<br>The report is ready within 30 minutes.",
 hm_end_h:"Check your system before launch",
 lab_i1h:"What it is",lab_i1:"75 failure classes of AI agents.<br>Each has signs, a barrier and real incidents.",
@@ -143,7 +161,11 @@ function paint(){
   var D=L();if(!q('#hmFree'))return;
   q('#hmFree').innerHTML=li(D.hm_free);q('#hmFull').innerHTML=li(D.hm_full);q('#hmFix').innerHTML=li(D.hm_fix);
   paintCmp();
-  paintLab();paintConsent();document.querySelectorAll('a[data-i18n="hm_order"]').forEach(function(a){a.href='paket.html'+((typeof lang!=='undefined'&&lang==='en')?'?lang=en':'')+'#start';a.removeAttribute('target')});
+  paintLab();paintConsent();
+  var langQuery=D===EN?'?lang=en':'?lang=ru';
+  document.querySelectorAll('a[data-prep]').forEach(function(a){a.href='paket.html'+langQuery});
+  q('a[data-i18n="hm_order"]').href='paket.html'+langQuery+'#start';
+  q('a[data-i18n="hm_have_code"]').href='index.html'+langQuery+'#new';
   var fd=q('#hmFd');if(fd)fd.innerHTML=D.fd.split('~').map(function(x,i){var p=x.split('|');return '<div><span class="hm-n">'+(i+1)+'</span><b>'+p[0]+'</b><p>'+p[1]+'</p></div>'}).join('');var fq=q('#hmFq');if(fq)fq.innerHTML=D.fq.split('~').map(function(x){var p=x.split('|');return '<details><summary>'+p[0]+'</summary><p>'+p[1]+'</p></details>'}).join('');
   var ud=q('#hmUpd');if(ud&&!ud.dataset.on){ud.dataset.on=1;ud.addEventListener('toggle',function(){if(ud.open&&typeof renderUpdates==='function')renderUpdates()})}
   q('#hmBars').innerHTML=[6.0,6.7,7.7,7.9,8.0,8.3,8.4,8.7].map(function(v){return '<div style="height:'+(v*10)+'%"><em>'+v.toFixed(1)+'</em></div>'}).join('');
@@ -233,7 +255,7 @@ function panel(i){var D=T();
 function paint(){var ex=document.getElementById('exampleFull');if(!ex)return;var box=document.getElementById('incBlock');
  if(!box){box=document.createElement('div');box.id='incBlock';box.className='incx';ex.parentNode.insertBefore(box,ex);}
  var D=T();box.innerHTML='<h2>'+D.h+'</h2><p>'+D.sub+'</p><div class="ic-top"><span class="hm-lbl">'+D.topL+'</span><div class="hm-bars ic-bars">'+[6.0,6.7,7.7,7.9,8.0,8.3,8.4,8.7].map(function(v){return '<div style="height:'+(v*10)+'%"><em>'+v.toFixed(1)+'</em></div>'}).join('')+'</div></div><div class="ic-grid"><div class="ic-tabs">'+D.items.map(function(t,i){return '<button type="button" data-inc="'+i+'" class="'+(i===cur?'on':'')+'"><span class="hm-n">'+(i+1)+'</span><span><b>'+t+'</b><small>'+D.d[i]+'</small></span></button>'}).join('')+
- '<a class="btn pri" href="paket.html'+((typeof lang!=='undefined'&&lang==='en')?'?lang=en':'')+'#start">'+D.cta+'</a></div><div class="ic-panel">'+panel(cur)+'</div></div>';}
+ '<a class="btn pri" data-prep href="paket.html'+((typeof lang!=='undefined'&&lang==='en')?'?lang=en':'?lang=ru')+'">'+t('btn_check')+'</a></div><div class="ic-panel">'+panel(cur)+'</div></div>';}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-inc]');if(b){cur=+b.dataset.inc;paint();}});
 var o=window.applyLang;if(typeof o==='function')window.applyLang=applyLang=function(){var r=o.apply(this,arguments);paint();return r};
 paint();
@@ -274,7 +296,12 @@ function markLib(){var tb=document.getElementById('labTable');if(!tb||!has())ret
 function openInLib(c){if(typeof show==='function')show('lab');setTimeout(function(){markLib();var d=document.querySelector('#labTable details.bgi[data-cls="'+c+'"]');
  if(!d){var n=name(c);document.querySelectorAll('#labTable details.bgi>summary').forEach(function(s){if(!d&&s.textContent.indexOf(n)===0)d=s.parentNode})}
  if(!d)return;var g=d.closest('details.bg');if(g)g.open=true;d.open=true;d.classList.add('up-hl');d.scrollIntoView({block:'center'});setTimeout(function(){d.classList.remove('up-hl')},2500);},120);}
-document.addEventListener('click',function(e){if(e.target.closest('#newBtn,#exGo')){e.preventDefault();e.stopImmediatePropagation();location.href='paket.html'+(L()==='en'?'?lang=en':'')+'#start';return}},true);
+document.addEventListener('click',function(e){
+ if(e.target.closest('a[data-prep],#exGo'))hit('prep_click');
+ if(e.target.closest('#exGo')){
+   e.preventDefault();location.href='paket.html'+(L()==='en'?'?lang=en':'?lang=ru');
+ }
+});
 document.addEventListener('click',function(e){var b=e.target.closest('[data-up-cls]');if(b)openInLib(b.dataset.upCls);
  if(e.target.closest('.up-open')&&typeof show==='function'){show('lab');setTimeout(function(){markLib();var x=document.getElementById('labUpd');if(x)x.scrollIntoView({block:'start'});window.scrollBy(0,-90)},120);}});
 function all(){paint();markLib();}

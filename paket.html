@@ -48,6 +48,9 @@
   .hero h1{font-size:clamp(28px,3.4vw,40px);line-height:1.02;text-transform:uppercase}
   .lead{font-size:18.5px;margin-top:12px;max-width:44em}
   .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;align-items:center}
+  .prep-path{display:flex;flex-wrap:wrap;gap:4px 24px;padding-left:22px;margin:14px 0 8px}
+  .prep-code{display:inline-block;margin-top:10px}
+  #prompt{scroll-margin-top:72px}
   .btn{display:inline-flex;align-items:center;gap:8px;font-family:'Oswald',sans-serif;font-weight:600;font-size:15px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer;border:0;border-radius:var(--r);padding:12px 20px;transition:transform .15s,box-shadow .15s,background .15s}
   .btn.ink{background:var(--ink);color:#fff} .btn.ink:hover{transform:translateY(-1px);box-shadow:0 8px 18px -10px rgba(44,51,65,.6)}
   .btn.mint{background:var(--mint);color:var(--ink)} .btn.mint:hover{transform:translateY(-1px)}
@@ -134,15 +137,17 @@
 <body>
 <div class="apbar"><header class="aptop">
   <a class="aplogo" href="index.html" aria-label="AgentProof"><img src="logo-agentproof.png" alt=""><b><span>AGENT<em>PROOF</em></span><i>Аудит мультиагентных систем</i></b></a>
-  <div class="apr"><button class="aplang" id="langToggle" type="button">EN</button><a class="apcta" href="#start" data-ap-cta>Проверить систему</a></div>
+  <div class="apr"><button class="aplang" id="langToggle" type="button">EN</button><a class="apcta" href="#start">Получить код</a></div>
 </header></div>
 <div class="wrap">
 
   <div class="hero">
     <div class="kicker">Аудит мультиагентных систем</div>
     <h1>Подготовка проекта <mark>к аудиту</mark></h1>
-    <p class="lead">Для аудита нужно описание вашего проекта с AI-агентами: промпты, связи и права. Всё это уже есть в папке проекта. Передайте своему AI-агенту промпт со страницы. Он соберёт описание в один файл без ключей и личных данных.</p>
-    <div class="cta"><a class="btn ink" href="#prompt">Промпт для агента <span class="arw"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a><a class="btn line" href="index.html#reports">Образец отчёта</a></div>
+    <p class="lead">Для бесплатной проверки нужен один файл с описанием системы AI-агентов.</p>
+    <ol class="prep-path"><li>Соберите описание по промпту</li><li>Получите бесплатный код в Telegram</li><li>Загрузите файл</li></ol>
+    <div class="cta"><a class="btn ink" href="#prompt">Промпт для агента <span class="arw"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a><a class="btn line" href="index.html#reports" id="prepSample">Образец отчёта</a></div>
+    <a class="prep-code" href="index.html#new" id="prepCode">У меня уже есть код</a>
     <p class="facts"><b>75 классов</b> уязвимостей · <b>6 проверок</b> каждого агента · <b>16</b> системных проверок · <b>балл 0–10</b> по единой рубрике · отчёт за 30 минут · <b>PDF</b></p>
   </div>
 </div>
@@ -324,6 +329,14 @@ const EN = {"Не хранится": "Not stored", ": на серверах Agen
 let LANG = (function(){var q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ru'){try{localStorage.setItem('asa_lang',q)}catch(e){}return q}try{var s=localStorage.getItem('asa_lang');if(s==='en'||s==='ru')return s}catch(e){}return /^(ru|uk|be|kk)/i.test(navigator.language||'')?'ru':'en'})();
 if (new URLSearchParams(location.search).get('lang') === 'en') LANG = 'en';
 const promptText = () => LANG === 'en' ? PROMPT_EN : PROMPT;
+Object.assign(EN, {
+  'Получить код': 'Get a code',
+  'Для бесплатной проверки нужен один файл с описанием системы AI-агентов.': 'To start a free check, prepare one file describing your AI agent system.',
+  'Соберите описание по промпту': 'Prepare a description with the prompt',
+  'Получите бесплатный код в Telegram': 'Get a free code on Telegram',
+  'Загрузите файл': 'Upload the file',
+  'У меня уже есть код': 'I already have a code'
+});
 const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function paintPrompt() {
   document.getElementById('promptView').innerHTML = promptText().split('\n').map(l =>
@@ -339,6 +352,8 @@ function applyLang() {
   document.documentElement.lang = LANG;
   document.title = LANG === 'en' ? 'Preparing a project for audit: AgentProof' : TITLE_RU;
   document.getElementById('langToggle').textContent = LANG === 'en' ? 'RU' : 'EN';
+  document.getElementById('prepSample').href = 'index.html?lang=' + LANG + '#reports';
+  document.getElementById('prepCode').href = 'index.html?lang=' + LANG + '#new';
   paintPrompt();
 }
 document.getElementById('langToggle').onclick = () => { LANG = LANG === 'en' ? 'ru' : 'en'; try { localStorage.setItem('asa_lang', LANG); } catch (e) {} applyLang(); };
@@ -379,5 +394,5 @@ document.getElementById('dl').onclick = () => {
 </script>
 <link rel="stylesheet" href="ap.css?v=37">
 <script src="ap-ui.js?v=37"></script>
-<script src="start.js?v=37"></script></body>
+<script src="start.js?v=38"></script></body>
 </html>

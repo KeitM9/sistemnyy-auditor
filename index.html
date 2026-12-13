@@ -471,7 +471,7 @@
       </div>
       <div class="topright">
         <button class="langbtn" id="langbtn">EN</button>
-        <button class="cta" id="newBtn" data-i18n="newAudit"></button>
+        <a class="cta" id="newBtn" href="paket.html" data-prep data-i18n="newAudit">Бесплатная проверка</a>
       </div>
     </div>
 
@@ -490,13 +490,14 @@
 
           <div class="hm-hero">
             <div class="hm-hero-l">
-              <p class="hm-lead" data-i18n-html="hm_lead">Независимый аудит архитектуры мультиагентных систем по описанию.<br>Доступ к работающей системе не нужен.<br>Мы проверяем систему целиком: агентов, связи между ними, права и цепочки.<br>Вы получаете карту системы, балл и план укрепления.</p>
+              <p class="hm-lead" data-i18n-html="hm_lead">Для команд, которые собирают системы AI-агентов. По описанию проекта вы получите карту связей, балл и план исправлений.<br>Доступ к работающей системе и ключи не нужны.</p>
+              <div class="hm-acts">
+                <a class="btn pri" href="paket.html" data-prep><span data-i18n="btn_check">Начать бесплатную проверку</span> <span class="arw"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+                <button class="btn ghost" data-go="reports" data-i18n="hm_sample">Смотреть образец отчёта</button>
+              </div>
+              <p class="hm-next"><span data-i18n="hm_journey">Соберите описание по промпту → получите код в Telegram → загрузите файл.</span><a href="index.html#new" data-i18n="hm_have_code">У меня уже есть код</a></p>
               <div class="hm-facts" data-i18n-html="hm_facts"><span>75 классов уязвимостей</span><i>·</i><span>13 типов багов в промптах</span><i>·</i><span>6 проверок каждого агента</span><i>·</i><span>16 системных проверок</span></div>
               <p class="hm-std" data-i18n-html="hm_std">Классы проверок сопоставлены с OWASP Top 10 for Agentic Applications 2026.<br>В отчёте есть сверка с четырьмя статьями EU AI Act.</p>
-              <div class="hm-acts">
-                <a class="btn pri" href="paket.html#start"><span data-i18n="btn_check">Проверить систему</span> <span class="arw"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-                <button class="btn ghost" data-go="reports" data-i18n="hm_sample">Образец отчёта</button>
-              </div>
             </div>
             <div class="hm-hero-r"><video src="hero-loop.mp4" poster="hero-loop.jpg" autoplay muted loop playsinline preload="auto"></video></div>
           </div>
@@ -520,7 +521,7 @@
               <div class="hm-rep-score">
                 <span class="hm-lbl" data-i18n="hm_rep_score">Балл по единой рубрике</span>
                 <div class="hm-big">5.1<small>/10</small></div>
-                <div class="hm-tags"><span data-i18n="hm_rep_v">С оговорками</span><span class="m" data-i18n="hm_rep_f">8.0 после плана</span></div>
+                <div class="hm-tags"><span data-i18n="hm_rep_v">С оговорками</span></div>
               </div>
               <div class="hm-rep-body">
                 <span class="hm-lbl r" data-i18n="hm_rep_crit">3 критичные находки из 25</span>
@@ -541,11 +542,19 @@
           <div class="hm-sec hm-case">
             <div>
               <h2 data-i18n="hm_case_h">Реальный кейс</h2>
-              <p data-i18n-html="hm_case_p">Система продаж Architect Systems AI: 4 бота, 2 AI-агента, платежи и доступ к ключам.<br>AgentProof нашёл 77 уязвимостей.<br>Каждую важную находку закрывали барьером в коде и проверяли заново по тому же реестру.<br>За 8 проверок балл вырос с 6.0 до 8.7.</p>
+              <p data-i18n-html="hm_case_p">Система продаж Architect Systems AI: 4 бота, 2 AI-агента, платежи и доступ к ключам.<br>AgentProof нашёл 77 уязвимостей.<br>За 8 проверок балл вырос с 6.0 до 8.7.</p>
             </div>
             <div>
               <div class="hm-bars" id="hmBars"></div>
               <span class="hm-note" data-i18n="hm_case_cap">Балл после каждой из 8 проверок</span>
+            </div>
+            <div class="hm-case-proof">
+              <h3 data-i18n="hm_proof_h">Отдельная проверка AgentProof · 6 декабря 2026 · F21</h3>
+              <dl>
+                <div><dt data-i18n="hm_proof_find">Находка</dt><dd data-i18n="hm_proof_find_p">При повторной проверке прежняя находка могла выпасть из отчёта.</dd></div>
+                <div><dt data-i18n="hm_proof_fix">Исправление</dt><dd data-i18n="hm_proof_fix_p">Движок сохраняет выбранный реестр и возвращает все прежние ID. Пропущенные позиции отмечаются как непроверенные.</dd></div>
+                <div><dt data-i18n="hm_proof_test">Проверка</dt><dd data-i18n="hm_proof_test_p">В локальном HTTP-тесте попытка сменить реестр после первого шага не изменила его, а пропущенная находка вернулась. В рабочем отчёте от 6 декабря F21 отмечена как закрытая.</dd></div>
+              </dl>
             </div>
           </div>
 
@@ -563,13 +572,13 @@
                 <span class="hm-lbl" data-i18n="hm_free_l">Первая проверка</span>
                 <div class="hm-num">0 $</div>
                 <ul id="hmFree"></ul>
-                <a class="btn pri" href="paket.html#start"><span data-i18n="btn_check">Проверить систему</span> <span class="arw"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+                <a class="btn pri" href="paket.html" data-prep><span data-i18n="btn_check">Начать бесплатную проверку</span> <span class="arw"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
               </div>
               <div class="hm-card full">
                 <span class="hm-lbl" data-i18n="hm_full_l">Полный аудит</span>
                 <div class="hm-num">2448 $</div>
                 <ul id="hmFull"></ul>
-                <a class="btn pri" href="paket.html#start" data-i18n="hm_order">Купить полный аудит</a>
+                <a class="btn pri" href="paket.html#start" data-i18n="hm_order">Узнать условия полного аудита</a>
                 <span class="hm-note" data-i18n-html="hm_order_note">Разовая оплата через Tribute.<br>Tribute может взимать сервисный сбор.</span>
               </div>
             </div>
@@ -587,9 +596,9 @@
           <div class="hm-sec">
             <h2 data-i18n="hm_how_h">Как проходит аудит</h2>
             <div class="hm-three hm-four">
-              <div><span class="hm-n">1</span><h3 data-i18n="hm_how0">Подготовка проекта</h3><p data-i18n-html="hm_how0p">Промпт со страницы «Подготовка» собирает описание системы из папки проекта.<br>Ключи и доступы заменяются на [СЕКРЕТ], личные данные на [ПДн].<br>Ваши данные не уходят наружу.</p></div>
+              <div><span class="hm-n">1</span><h3 data-i18n="hm_how0">Подготовка проекта</h3><p data-i18n-html="hm_how0p">Ваш агент собирает описание проекта по промпту со страницы «Подготовка».<br>Перед загрузкой замените секреты на [СЕКРЕТ], личные данные на [ПДн].</p></div>
               <div><span class="hm-n">2</span><h3 data-i18n="hm_how1">Заявка и код</h3><p data-i18n-html="hm_how1p">Вы пишете в Telegram.<br>Architect Systems AI выдаёт личный код доступа.</p></div>
-              <div><span class="hm-n">3</span><h3 data-i18n="hm_how2">Загрузка описания</h3><p data-i18n-html="hm_how2p">Вы загружаете готовый файл без ключей.<br>Сайт ещё раз вырезает ключи и контакты до проверки.</p></div>
+              <div><span class="hm-n">3</span><h3 data-i18n="hm_how2">Загрузка описания</h3><p data-i18n-html="hm_how2p">Загрузите подготовленный файл. AgentProof маскирует ключи известных форматов и контакты.<br>Описание отправляется в Claude (Anthropic, США) через API и не сохраняется на серверах AgentProof.</p></div>
               <div><span class="hm-n">4</span><h3 data-i18n="hm_how3">Отчёт</h3><p data-i18n-html="hm_how3p">Движок строит карту и проходит 75 классов сбоев.<br>Отчёт готов в течение 30 минут.</p></div>
             </div>
           </div>
@@ -601,7 +610,7 @@
 
           <div class="hm-end">
             <div><h2 data-i18n="hm_end_h">Проверьте систему до запуска</h2></div>
-            <a class="btn pri" href="paket.html#start"><span data-i18n="btn_check">Проверить систему</span> <span class="arw"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+            <a class="btn pri" href="paket.html" data-prep><span data-i18n="btn_check">Начать бесплатную проверку</span> <span class="arw"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
           </div>
 
         </div>
@@ -705,11 +714,11 @@ const I18N={
  ru:{
   nav_overview:"Обзор",nav_new:"Новый аудит",nav_reports:"Отчёты",nav_lab:"Библиотека сбоев",nav_prep:"Подготовка",
   brand_sub:"Аудит мультиагентных систем",p4_h:"Как это выглядит в работе",p4_sub:"Слабые места закладываются ещё в описании.<br>Потом они выглядят так.",p4_1:"Клиент не дошёл до оплаты",p4_2:"Вебхук не выдал товар",p4_3:"Много возвратов",p4_4:"Агенты не стыкуются",p4_end:"AgentProof показывает всю цепочку целиком.<br>Разрывы между агентами, слабые звенья и пути, по которым внешний текст или ошибка доходят до денег, доступов и выдачи.",c4_h:"Что проверяет AgentProof",c4_sub:"Описание системы проходит по 75 классам уязвимостей агентных систем.<br>13 типов багов в промптах, 6 проверок каждого агента и 16 системных проверок.",c4_a:"По каждому агенту",c4_s:"По всей системе",c4_end:"Каждая находка опирается на цитату из вашего описания.<br>И идёт с тестом, по которому можно проверить исправление.",w4_h:"Для кого",w4_sub:"Для команд, которые строят мультиагентные системы.<br>И хотят проверить всю систему целиком: промпты, связи, права и цепочки.",w4_1:"Деньги",w4_2:"Доступы",w4_3:"Выдача товара",w4_4:"Данные клиентов",how4_1:"Вы загружаете описание системы без ключей.<br>Промпт со страницы «Подготовка» собирает его из папки проекта.",how4_2:"Модель строит карту агентов и сервисов.<br>Затем проходит её по 75 классам сбоев: 6 проверок каждого агента и 16 системных.",how4_3:"Код считает балл по единой рубрике.<br>Каждая находка идёт с цитатой из описания, шагом исправления и тестом.",pa_h:"Путь одного аудита",pa_tag:"пример",pa_sub:"Поддержка и автодеплой интернет-магазина.",pa_1l:"Задача",pa_1:"Агент поддержки отвечает клиентам.<br>Claude Code публикует обновления через GitHub.<br>Владелец хочет понять, что укрепить первым.",pa_2l:"Действие",pa_2:"Он описывает систему без ключей.<br>И загружает файл на проверку.",pa_3l:"Работа системы",pa_3:"AgentProof строит карту и проходит 75 классов сбоев.<br>Находит 25 находок, 3 из них критичные.",pa_4l:"Результат",pa_4:"Слабое звено: контур публикации.<br>Первый шаг на 24 часа: отозвать ключ.<br>Балл 5.1, прогноз после исправлений 8.0.",pa_obs:"Вывод: в этом примере слабое звено лежит в стороне от клиента, в том, как система обновляется.<br>Поэтому проверка смотрит на всю цепочку, от сообщения клиента до публикации кода.",pa_btn:"Открыть этот отчёт",v2_lab_h:"Найдите свою ситуацию",v2_lab_sub:"Откройте строку, которая похожа на ваш проект.<br>Внутри реальные случаи и как это закрыть.",v2_risk_h:"Что может случиться с вашей системой",v2_risk_sub:"Нажмите на то, что похоже на ваш проект.<br>Покажем реальный случай и что мы проверим.",v2_q:"Ваша ситуация",v2_c:"Так уже случилось",v2_w:"Что мы проверим",v2_go:"Проверить систему",v2_rep_h:"Что вы получите",v2_rep_ex:"образец отчёта",v2_do:"Что сделать",v2_ver:"Как проверить",v2_how_h:"Как это работает",v2_how1:"Описание проекта",v2_how2:"Проверка системы",v2_how3:"Балл и шаги",v2_safe_h:"Ваши данные",v2_safe1:"Ключи не нужны",v2_safe2:"Описание не хранится у нас",v2_safe3:"Правки у вас",v2_all:"Подробнее о проверке",v2_upd_h:"Свежие случаи",v2_upd_more:"Все случаи",v2_gt:"классов",ex4_go:"Проверить систему",ex4_why:"Каждую находку движок сверяет с 75 классами реальных сбоев.<br>Каждую критичную находку проверяет второй раз, отдельно.<br>План можно отдать разработчику или своему AI-агенту и проверить по тестам.",ex4_full:"Каждая находка полностью: основание из вашего описания, реальный случай, что сделать, как и как проверить|Что закрыть за 24 часа и когда система готова к запуску|Сколько может стоить сбой|Проверка каждого агента и 16 системных проверок|PDF, задачи для разработчика и файл отчёта",ex4_full_h:"Полный аудит · 2448 $",ex4_free:"Балл системы и вердикт|Слабое звено и сильное место|Все находки заголовками|Главная находка полностью",ex4_free_h:"Первая проверка · бесплатно",ex4_sub:"Учебный интернет-магазин: агент поддержки и автодеплой.<br>Все ключи и данные в отчёте вымышленные.<br>Ниже отчёт целиком, в том виде, в каком его получает клиент.",ex4_tag:"пример",ex4_h:"Каким будет ваш отчёт",cls_pre:"Класс сбоя:",
-  newAudit:"Проверить систему",
+  newAudit:"Бесплатная проверка",
   t_overview:"Обзор",t_new:"Новый аудит",t_report:"Отчёт по системе",t_reports:"Отчёты",t_lab:"Библиотека сбоев",
   hero_title:"Проверьте систему <span style='white-space:nowrap'>AI-агентов</span> <span class='m'>до запуска</span>",
   hero_sub:"AgentProof проверяет описание мультиагентной системы.<br>Показывает слабые места в промптах, связях, правах и цепочках.<br>Вы получаете карту системы, балл и план укрепления.<br>Проверяйте до запуска и после каждого изменения.<span class='hfacts'>75 классов уязвимостей · 6 проверок каждого агента · 16 системных проверок</span>",
-  btn_check:"Проверить систему",btn_example:"Пример отчёта",
+  btn_check:"Начать бесплатную проверку",btn_example:"Пример отчёта",
   hv_label:"Что вы получаете",
   hv1k:"Карта системы",hv1v:"кто кому передаёт, где ключи и внешние вызовы",
   hv2k:"Балл надёжности 0–10",hv2v:"по единой рубрике, сравнимый между проверками",
@@ -786,11 +795,11 @@ const I18N={
  en:{
   nav_overview:"Overview",nav_new:"New audit",nav_reports:"Reports",nav_lab:"Failure library",nav_prep:"Preparation",
   brand_sub:"Audit of Multi-Agent Systems",p4_h:"How it shows up in real work",p4_sub:"Weak spots start in the description.<br>Later they look like this.",p4_1:"The client never reached payment",p4_2:"The webhook did not deliver the product",p4_3:"Too many refunds",p4_4:"The agents do not connect",p4_end:"AgentProof shows the whole chain.<br>Gaps between agents, weak links and the paths by which outside text or an error reaches money, access and delivery.",c4_h:"What AgentProof checks",c4_sub:"Your description is checked against 75 classes of agent system vulnerabilities.<br>13 prompt bug types, 6 checks per agent and 16 system checks.",c4_a:"For every agent",c4_s:"Across the system",c4_end:"Every finding rests on a quote from your description.<br>It comes with a test to verify the fix.",w4_h:"Who it is for",w4_sub:"For teams building multi-agent systems.<br>Who want to check the whole system: prompts, connections, permissions and chains.",w4_1:"Money",w4_2:"Access",w4_3:"Product delivery",w4_4:"Client data",how4_1:"You upload a description of the system without keys.<br>The prompt on the Preparation page builds it from your project folder.",how4_2:"The model builds a map of agents and services.<br>Then it checks the map against 75 failure classes: 6 checks per agent and 16 system checks.",how4_3:"Code computes the score on a single rubric.<br>Every finding comes with a quote from your description, a fix step and a test.",pa_h:"One audit step by step",pa_tag:"example",pa_sub:"Support and auto-deploy for an online store.",pa_1l:"Task",pa_1:"A support agent answers clients.<br>Claude Code publishes updates through GitHub.<br>The owner wants to know what to harden first.",pa_2l:"Action",pa_2:"The owner describes the system without keys.<br>And uploads the file for the check.",pa_3l:"How the system works",pa_3:"AgentProof builds the map and runs 75 failure classes.<br>It finds 25 findings, 3 of them critical.",pa_4l:"Result",pa_4:"Weak link: the publishing pipeline.<br>First step within 24 hours: revoke the key.<br>Score 5.1, forecast after fixes 8.0.",pa_obs:"Takeaway: in this example the weak link sits away from the client, in how the system updates itself.<br>That is why the check looks at the whole chain, from a client message to a code release.",pa_btn:"Open this report",v2_lab_h:"Find your situation",v2_lab_sub:"Open the line that looks like your project.<br>Inside are real cases and how to close them.",v2_risk_h:"What can happen to your system",v2_risk_sub:"Tap what looks like your project.<br>We will show a real case and what we check.",v2_q:"Your situation",v2_c:"It already happened",v2_w:"What we check",v2_go:"Check your system",v2_rep_h:"What you get",v2_rep_ex:"sample report",v2_do:"What to do",v2_ver:"How to verify",v2_how_h:"How it works",v2_how1:"Project description",v2_how2:"System check",v2_how3:"Score and steps",v2_safe_h:"Your data",v2_safe1:"No keys needed",v2_safe2:"Not saved on our servers",v2_safe3:"Fixes stay yours",v2_all:"More about the check",v2_upd_h:"Recent cases",v2_upd_more:"All cases",v2_gt:"classes",ex4_go:"Check your system",ex4_why:"The engine matches every finding against 75 classes of real failures.<br>Every critical finding is checked a second time, separately.<br>You can hand the plan to your developer or your AI agent and verify it with tests.",ex4_full:"Every finding in full: a quote from your description, a real incident, what to do, how, and how to verify|What to close within 24 hours and when the system is ready to launch|What a failure could cost|A check of every agent and 16 system checks|PDF, developer tasks and the report file",ex4_full_h:"Full audit · $2448",ex4_free:"System score and verdict|Weak link and strong point|Every finding as a headline|The main finding in full",ex4_free_h:"First check · free",ex4_sub:"A training online store: a support agent and auto-deploy.<br>All keys and data in the report are made up.<br>Below is the whole report, exactly as a client receives it.",ex4_tag:"example",ex4_h:"What your report looks like",cls_pre:"Failure class:",
-  newAudit:"Check your system",
+  newAudit:"Free check",
   t_overview:"Overview",t_new:"New audit",t_report:"System report",t_reports:"Reports",t_lab:"Failure library",
   hero_title:"Check your AI agent system <span class='m'>before launch</span>",
   hero_sub:"AgentProof reviews the description of your multi-agent system.<br>It shows weak spots in prompts, connections, permissions and chains.<br>You get a system map, a score and a hardening plan.<br>Check before launch and after every change.<span class='hfacts'>75 vulnerability classes · 6 checks per agent · 16 system checks</span>",
-  btn_check:"Check your system",btn_example:"Sample report",
+  btn_check:"Start a free check",btn_example:"Sample report",
   hv_label:"What you get",
   hv1k:"System map",hv1v:"who hands to whom, where keys and external calls are",
   hv2k:"Reliability score 0–10",hv2v:"on one rubric, comparable across checks",
@@ -1029,10 +1038,10 @@ function renderRisks(){const c=$('#v2cards');if(!c)return;const L=lang==='en'?'e
   c.innerHTML=V2R.map((r,i)=>`<button class="v3chip${i===v3on?' on':''}" data-r="${i}"><span class="ic ${v3tone(i)}">${V3I[r.i]}</span><b>${r[L][0]}</b></button>`).join('');
   const p=V2R[v3on][L];
   $('#v2panel').className='v3panel';
-  $('#v2panel').innerHTML=`<p class="v3q">${p[1]}</p><div class="v2case"><span>${t('v2_c')}</span>${p[2]}</div><div class="v2case"><span>${t('v2_w')}</span>${p[3]}</div><button class="btn3" data-go3="new">${t('v2_go')}</button>`;
+  $('#v2panel').innerHTML=`<p class="v3q">${p[1]}</p><div class="v2case"><span>${t('v2_c')}</span>${p[2]}</div><div class="v2case"><span>${t('v2_w')}</span>${p[3]}</div><a class="btn pri" data-prep href="paket.html?lang=${lang}">${t('btn_check')}</a>`;
   c.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{v3on=+b.dataset.r;renderRisks();});
   $('#v2ex').onclick=openExample;renderWhat();}
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go3]');if(g){show(g.dataset.go3);return;}const d=e.target.closest('.v3i .hd');if(d)d.parentElement.classList.toggle('open');});
+document.addEventListener('click',e=>{const d=e.target.closest('.v3i .hd');if(d)d.parentElement.classList.toggle('open');});
 function renderUpdates(){renderRisks();const el=$('#updates');if(!el)return;const L=lang==='en'?'en':'ru';
   const all=UPDATES.flatMap(w=>w.items).filter(i=>i[L][2]);
   el.innerHTML=(()=>{const card=i=>{const [k,v,c]=i[L];return `<div class="v3case"><b>${k}</b><div class="v2case"><span>${t('upd_seen')}</span>${c}</div><div class="v2case"><span>${t('v2_w')}</span>${v}</div></div>`;};return `<h2 class="v2h">${t('v2_upd_h')}</h2>${all.map(card).join('')}`;})();}
@@ -1307,7 +1316,6 @@ function applyLang(){
 // nav + controls
 $$('.nav[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $$('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
-$('#newBtn').onclick=()=>show('new');
 $('#menu').onclick=()=>$('#side').classList.toggle('open');
 $('#langbtn').onclick=()=>{lang=lang==='ru'?'en':'ru';try{localStorage.setItem('asa_lang',lang);}catch(e){}applyLang();};
 var isDemo=false; // var: applyLang может вызваться раньше этой строки
@@ -1475,8 +1483,8 @@ window.show=function(v){var rep=document.getElementById('report'),home=document.
 <style>body:not([data-cur=overview]) .top2{display:none!important}</style>
 <script>(function(){var o=window.show;function m(v){document.body.dataset.cur=v}m(typeof curView!=="undefined"?curView:"overview");var h=location.hash.slice(1);if(["new","reports","lab"].indexOf(h)>-1)setTimeout(function(){show(h)},0);if(typeof o==="function")window.show=show=function(v){var r=o.apply(this,arguments);m(v);return r};})();</script>
 <link rel="stylesheet" href="ap.css?v=37">
-<link rel="stylesheet" href="home.css?v=36">
-<script src="home.js?v=38"></script>
+<link rel="stylesheet" href="home.css?v=37">
+<script src="home.js?v=39"></script>
 <script src="ap-ui.js?v=37"></script>
 </body>
 </html>

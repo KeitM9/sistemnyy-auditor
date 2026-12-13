@@ -783,7 +783,7 @@ export default async function handler(req, res) {
 
 
   // Счётчики воронки: только число событий за день, без IP, cookies и tg — видно, где люди уходят
-  const HIT_EVENTS = ['view', 'consent', 'code_ok', 'start', 'report', 'talk', 'dev', 'json', 'dispute'];
+  const HIT_EVENTS = ['view', 'prep_click', 'prep_view', 'free_code_click', 'consent', 'code_ok', 'start', 'report', 'talk', 'dev', 'json', 'dispute'];
   if (action === 'hit') {
     if (!HIT_EVENTS.includes(body.ev) || await overLimit(ip, 'hit', 120, 600)) return res.status(204).end();
     const key = `ap:hits:${new Date().toISOString().slice(0, 10)}:${body.ev}`;
@@ -1055,7 +1055,7 @@ export default async function handler(req, res) {
         `${meta.checked.toLocaleString('ru')} знаков · ${st.model} · ${sec} с · токены: вход ${total.input_tokens || 0}, ` +
         `из кеша ${total.cache_read_input_tokens || 0}, запись в кеш ${total.cache_creation_input_tokens || 0}, выход ${total.output_tokens || 0} (усл. ${Math.round(weight(total))})` +
         (hits.n ? ` · убрано запрещённых обещаний: ${hits.n}` : '') + (found.secrets || found.pii ? ` · вырезано: секретов ${found.secrets}, ПДн ${found.pii}` : '') +
-        `\nВоронка за сегодня: открыли сайт ${F.view} · дали согласие ${F.consent} · код принят ${F.code_ok} · запустили ${F.start} · отчёт ${F.report} · «исправить через Екатерину» ${F.talk} · задачи разработчику ${F.dev}`);
+        `\nВоронка за сегодня: открыли сайт ${F.view} · начали бесплатную проверку ${F.prep_click} · открыли подготовку ${F.prep_view} · нажали «Получить код бесплатно» ${F.free_code_click} · дали согласие ${F.consent} · код принят ${F.code_ok} · запустили ${F.start} · отчёт ${F.report} · «исправить через Екатерину» ${F.talk} · задачи разработчику ${F.dev}`);
     } catch {
       console.error('AP_REPORT_TELEMETRY_FAILED');
     }
