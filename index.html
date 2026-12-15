@@ -1066,7 +1066,7 @@ function renderShowcase(){const P=PUB||{audits:0,findings:0,p1:0,withOpenChannel
     <div class="spread">${t('sc_note')}</div></div>`;}
 
 // Обезличенные счётчики воронки (без cookies и идентификаторов)
-function hit(ev){try{fetch(ENGINE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'hit',ev}),keepalive:true}).catch(()=>{});}catch(e){}}
+function hit(ev){try{document.dispatchEvent(new CustomEvent('ap:metric',{detail:ev}));fetch(ENGINE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'hit',ev}),keepalive:true}).catch(()=>{});}catch(e){}}
 const expDate=d=>{const x=new Date(d);x.setDate(x.getDate()+90);return x.toLocaleDateString(lang==='en'?'en':'ru');};
 let lang = (function(){var q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ru'){try{localStorage.setItem('asa_lang',q)}catch(e){}return q}try{var s=localStorage.getItem('asa_lang');if(s==='en'||s==='ru')return s}catch(e){}return /^(ru|uk|be|kk)/i.test(navigator.language||'')?'ru':'en'})();
 if(new URLSearchParams(location.search).get('lang')==='en')lang='en';
@@ -1492,5 +1492,5 @@ window.show=function(v){var rep=document.getElementById('report'),home=document.
 <link rel="stylesheet" href="home.css?v=38">
 <script src="home.js?v=40"></script>
 <script src="ap-ui.js?v=37"></script>
-</body>
+<script src="ap-metrics.js"></script></body>
 </html>
